@@ -64,11 +64,13 @@ Full examples: [`examples/decisions/`](examples/decisions/). Next steps: [Gettin
 
 **Codex, Gemini CLI, Cursor, GitHub Copilot and OpenCode are in preview.** Their support is implemented and unit-tested but not yet verified with a live agent. Installing Chronicle there gives you the rule, the skills and the `decision-logger` agent; hooks (plan capture, audit mode) and full support arrive agent by agent.
 
-To try an agent's hooks early:
+To try an agent's hooks early, install Chronicle's core and the agent's hook package instead of the default package:
 
 ```bash
-apm install mode41/chronicle/packages/hooks-codex   # or hooks-gemini, hooks-cursor, hooks-copilot
+apm install mode41/chronicle/packages/core mode41/chronicle/packages/hooks-codex --target codex
 ```
+
+Replace `codex` with `gemini`, `cursor` or `copilot`.
 
 Details per agent: [agent support](docs/harnesses.md).
 

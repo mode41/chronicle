@@ -28,8 +28,9 @@ An agent counts as verified when L1–L10 below pass with a live agent. Create o
 
 ```bash
 mkdir chronicle_test_claude && cd chronicle_test_claude && git init
-apm install /path/to/chronicle --target claude      # codex, gemini, cursor, copilot, opencode
-apm install /path/to/chronicle/packages/hooks-codex # preview agents only: their hook package
+apm install /path/to/chronicle --target claude      # verified agents; also opencode (core only)
+# preview agents: core plus the agent's hook package instead of the default package
+apm install /path/to/chronicle/packages/core /path/to/chronicle/packages/hooks-codex --target codex
 ```
 
 For Codex, Gemini CLI and OpenCode, also add the rule to `AGENTS.md` ([how](docs/getting-started.md#add-the-chronicle-rule-to-agentsmd-codex-gemini-cli-opencode)). Start the agent from the project root, and watch `tail -F .chronicle/log.jsonl` in a second terminal. Run the steps in order in one project; later steps build on what earlier ones created.

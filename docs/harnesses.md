@@ -28,12 +28,18 @@ Verified end to end with a live agent: Claude Code. The other agents are covered
 
 ## Try a preview agent
 
-Install Chronicle first, then add the hook package of your agent:
+Install Chronicle's core and the hook packages you want, instead of the default package `mode41/chronicle`. APM doesn't allow a repository package and one of its subdirectory packages in the same project, so if you installed `mode41/chronicle` already, `apm uninstall mode41/chronicle` first.
 
 ```bash
-apm install mode41/chronicle --target claude,codex   # core for both agents
-apm install mode41/chronicle/packages/hooks-codex    # or hooks-gemini, hooks-cursor, hooks-copilot
+# a preview agent alone
+apm install mode41/chronicle/packages/core mode41/chronicle/packages/hooks-codex --target codex
+
+# together with Claude Code
+apm install mode41/chronicle/packages/core mode41/chronicle/packages/hooks-claude \
+            mode41/chronicle/packages/hooks-codex --target claude,codex
 ```
+
+The hook packages are `hooks-codex`, `hooks-gemini`, `hooks-cursor` and `hooks-copilot`.
 
 Without its hook package a preview agent still gets the rule (natively in Cursor and Copilot, via `AGENTS.md` in Codex and Gemini CLI), the skills and the `decision-logger` agent. The hook package adds plan capture and audit mode, and for Gemini CLI the `/log-decision`, `/chronicle-review` and `/chronicle-status` commands, for Copilot in VS Code the matching prompt files. Remove it with `apm uninstall mode41/chronicle/packages/hooks-<agent>`.
 

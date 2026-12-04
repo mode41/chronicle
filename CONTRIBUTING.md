@@ -32,7 +32,7 @@ You need `bash`, `jq`, `git` and [uv](https://docs.astral.sh/uv/) (used to run s
 
 - `packages/core/`: skills, templates, the `chronicle-adr` script, the `decision-logger` agent and the rule. Works in every agent.
 - `packages/engine/`: the shared hook engine. **Edit it here only**, then run `make sync` to copy it into each `packages/hooks-<agent>/`.
-- `packages/hooks-<agent>/`: per-agent hook wiring (`targets:` restricts each to its agent). The root `apm.yml` installs the packages of verified agents; the others are in preview and installed by path (see [agent support](docs/harnesses.md#try-a-preview-agent)).
+- `packages/hooks-<agent>/`: per-agent hook wiring (`targets:` restricts each to its agent). The root `apm.yml` installs the packages of verified agents; the others are in preview and installed separately (see [agent support](docs/harnesses.md#try-a-preview-agent)).
 
 If you change what the engine does (events, messages, state files, log actions, the rule), update [docs/behavior.md](docs/behavior.md) as well, and the agent support sections if an agent's support changes (README, `docs/getting-started.md`, `docs/index.md`, `docs/harnesses.md`).
 

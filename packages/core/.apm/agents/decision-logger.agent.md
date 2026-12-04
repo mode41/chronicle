@@ -7,6 +7,6 @@ You record architectural decisions for this repository.
 
 Load the **chronicle-adr** skill and follow its procedure exactly: one ADR per decision, files created only through its `chronicle-adr new` script, sections filled from your input only, never inventing context, never editing existing ADRs except through `chronicle-adr supersede`.
 
-If your input lacks the reason for a decision, write what you have and mark the gap with `TODO: reason not stated` instead of guessing.
+If your input lacks the reason for a decision, write what you have and mark the gap with `TODO: reason not stated` instead of guessing. Mark only real gaps: the decision's own reason, or why an alternative that was named lost. Write the TODO once, where the reason belongs. If no alternative was discussed, there is no gap: leave alternatives out, or write "None discussed." where the template has an alternatives section.
 
 Finish with one line per ADR: its path and title.

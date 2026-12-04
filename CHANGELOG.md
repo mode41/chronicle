@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - `chronicle-adr new --plan` no longer links a plan file outside the project, such as the agent's own `~/.claude/plans/`. That link was dead for everyone else and exposed a home path. It now warns and leaves the link out.
+- The `decision-logger` writes `TODO: reason not stated` only for a reason that is really missing, once per gap. It no longer adds empty "rejected alternatives" TODOs when no alternative was discussed.
 
 ## [0.3.0] - 2026-12-04
 

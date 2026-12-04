@@ -7,7 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- `apm install mode41/chronicle` now installs the hooks for every agent you target. Codex, Gemini CLI, Cursor and GitHub Copilot stay in preview until they are verified with a live agent. If you installed `packages/core` and a hook package separately, uninstall both and install `mode41/chronicle --target <agents>`.
+
 ### Added
+- An issue template for agent test reports.
 - `logger.model` in `.chronicle.json`: run the `decision-logger` subagent on a smaller model, as one model for every agent or one per agent. Claude Code, Copilot and Cursor get it as a session-start hint; for OpenCode, the new `chronicle-adr agent-config` writes it to `opencode.json`.
 
 ## [0.3.0] - 2026-12-04

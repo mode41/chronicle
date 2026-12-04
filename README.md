@@ -7,27 +7,29 @@
 
 **Chronicle detects the architecture decisions made in your coding agent sessions and documents them as ADRs in your repo, autonomously in the background.** That includes the decisions the agent makes on its own, which would otherwise be silently dropped.
 
-Chronicle is built as an open-source agent package using [APM](https://github.com/microsoft/apm) and currently supports Claude Code, with Codex, Gemini CLI, Cursor, GitHub Copilot and OpenCode in preview.
+Chronicle is an open-source agent package built with [APM](https://github.com/microsoft/apm). It works with Claude Code, Codex, Gemini CLI, Cursor, GitHub Copilot and OpenCode: Claude Code is verified end to end, the others are in [preview](#supported-agents).
 
 ![A Claude Code session: the user answers "pick sqlite", Chronicle's decision-logger agent records the decision in the background as ADR 0002 and notes that ADR 0001, about the cache backend, is unaffected](media/example.png)
 
-*Figure: Using chronicle, the agent records a decision automatically and relates it to an earlier ADR.*
+*Figure: Using Chronicle in Claude Code, the agent records a decision automatically and relates it to an earlier ADR.*
 
 ## Install
 
 From the root of your project:
 
 ```bash
-apm install mode41/chronicle --target claude
+apm install mode41/chronicle
 ```
+
+APM detects your agent from the files it keeps in your project, such as `.claude/`, `.cursor/`, `.codex/` or `GEMINI.md`. If it finds none or several, name them: `--target claude`, `codex`, `gemini`, `cursor`, `copilot` or `opencode`, or several at once: `--target claude,codex`.
 
 No APM yet? Install it once with `pipx install apm-cli` or `uv tool install apm-cli` (version 0.39 or later). Commit `apm.yml` and `apm.lock.yaml` so your team gets the same setup with a plain `apm install`.
 
 ## Quickstart in 3 steps
 
-**1. Install** with the command above. Claude Code picks chronicle up in the next session.
+**1. Install** with the command above. Your agent picks Chronicle up in the next session. For Codex, Gemini CLI and OpenCode, also add Chronicle's rule to `AGENTS.md` once ([how](docs/getting-started.md#add-the-chronicle-rule-to-agentsmd-codex-gemini-cli-opencode)); the other agents get it automatically.
 
-**2. Check the setup.** Run `/chronicle-status` in Claude Code. It shows the configuration, confirms the agent can see chronicle's rule and offers to create `.chronicle.json`.
+**2. Check the setup.** Run `/chronicle-status` (in Codex: `$chronicle-status`). It shows the configuration, confirms the agent can see Chronicle's rule and offers to create `.chronicle.json`.
 
 **3. Make a decision.** Tell the agent something like *"let's use Postgres for the primary store"*. In the same turn, an ADR appears in `docs/decisions/`:
 
@@ -60,17 +62,18 @@ Full examples: [`examples/decisions/`](examples/decisions/). Next steps: [Gettin
 
 ## Supported agents
 
-**Claude Code** is verified end to end with a live agent, with no extra setup.
+| Agent | Status | Decisions in chat | Plans → ADRs | Audit mode |
+|---|---|---|---|---|
+| Claude Code | ✅ verified | ✅ | ✅ | ✅ |
+| Codex | preview | ✅ via `AGENTS.md` | ❌ no plan event | ✅ |
+| Gemini CLI | preview | ✅ via `AGENTS.md` | ✅ | ✅ |
+| Cursor | preview | ✅ | ❌ no plan event | ✅ |
+| GitHub Copilot | preview | ✅ | ⚠️ Copilot CLI only | ✅ |
+| OpenCode | preview | ✅ via `AGENTS.md` | ❌ no hooks | ❌ no hooks |
 
-**Codex, Gemini CLI, Cursor, GitHub Copilot and OpenCode are in preview.** Their support is implemented and unit-tested but not yet verified with a live agent. Installing Chronicle there gives you the rule, the skills and the `decision-logger` agent; hooks (plan capture, audit mode) and full support arrive agent by agent.
+Every agent gets the rule, the `chronicle-adr` skill, `/log-decision`, `/chronicle-review` and `/chronicle-status`. Where an agent has no plan event, the rule still asks it to record a plan's decisions when it implements one.
 
-To try an agent's hooks early, install Chronicle's core and the agent's hook package instead of the default package:
-
-```bash
-apm install mode41/chronicle/packages/core mode41/chronicle/packages/hooks-codex --target codex
-```
-
-Replace `codex` with `gemini`, `cursor` or `copilot`.
+**Preview** means Chronicle installs its full support for the agent, but it hasn't been verified with a live agent yet. Please try it and tell us how it went: [report a test](https://github.com/mode41/chronicle/issues/new?template=agent-test-report.md). Codex and Gemini CLI ask you once to trust the hooks (in Codex via `/hooks`, needed only for audit mode).
 
 Details per agent: [agent support](docs/harnesses.md).
 
@@ -91,7 +94,7 @@ Mostly, work as usual. You do not have to do anything you are not already doing 
 - **`/chronicle-status`** checks the setup and recent activity.
 - **Review the ADRs** in your diff like any other file, and commit them with the code they explain.
 
-**Git guard (optional).** `bash .claude/skills/chronicle-adr/scripts/chronicle-adr guard install` adds a pre-commit hook that warns when dependency manifests, Dockerfiles, IaC or CI config change without a new ADR. It works without any agent. Details: [Git guard](docs/customization.md#git-guard).
+**Git guard (optional).** `bash .claude/skills/chronicle-adr/scripts/chronicle-adr guard install` (other agents: `.agents/skills/…`) adds a pre-commit hook that warns when dependency manifests, Dockerfiles, IaC or CI config change without a new ADR. It works without any agent. Details: [Git guard](docs/customization.md#git-guard).
 
 ## What you get
 
@@ -146,7 +149,7 @@ Uninstalling removes Chronicle's hooks, scripts, skills, agent and rule and leav
 
 ## Contributing
 
-Issues and pull requests are welcome, and so are reports from people trying a preview agent. `make all` lints and runs the unit tests; `make test-apm` installs the package into a fixture project. See [CONTRIBUTING.md](CONTRIBUTING.md) and [TESTING.md](TESTING.md).
+Issues and pull requests are welcome, and so are [test reports](https://github.com/mode41/chronicle/issues/new?template=agent-test-report.md) from people trying a preview agent. `make all` lints and runs the unit tests; `make test-apm` installs the package into a fixture project. See [CONTRIBUTING.md](CONTRIBUTING.md) and [TESTING.md](TESTING.md).
 
 Please report security issues privately as described in [SECURITY.md](SECURITY.md). This project follows a [Code of Conduct](CODE_OF_CONDUCT.md) and is released under the [MIT license](LICENSE).
 

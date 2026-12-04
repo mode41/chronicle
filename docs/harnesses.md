@@ -2,9 +2,9 @@
 
 This is the full matrix for people who want specifics. The short version is in the [README](../README.md#supported-agents) and [Getting started](getting-started.md#what-to-expect-in-your-agent); event-level behavior is in the [behavior reference](behavior.md#13-per-agent-differences).
 
-Chronicle ships a shared core (skills, templates, agent, rule) and one hook package per agent. `apm install mode41/chronicle` installs the core and the hooks of verified agents; today that is Claude Code. Codex, Gemini CLI, Cursor and GitHub Copilot are **in preview**: their hooks are implemented and unit-tested but not yet verified with a live agent, so you install them separately ([below](#try-a-preview-agent)). OpenCode has no hook system and gets the core only.
+Chronicle ships a shared core (skills, templates, agent, rule) and one hook package per agent. `apm install mode41/chronicle` installs the core and the hook package of each agent you target (`--target`). Claude Code is verified end to end. Codex, Gemini CLI, Cursor and GitHub Copilot are **in preview**: their hooks are implemented and unit-tested but not yet verified with a live agent ([testing them](#testing-a-preview-agent)). OpenCode has no hook system and gets the core only.
 
-The matrix shows what each agent supports with its hook package installed. What works depends on what each agent's hook system allows.
+What works depends on what each agent's hook system allows.
 
 ✅ works · ⚠️ partial · ❌ not available
 
@@ -26,24 +26,19 @@ The matrix shows what each agent supports with its hook package installed. What 
 
 Verified end to end with a live agent: Claude Code. The other agents are covered by unit tests against their documented hook payloads. Contributors can verify an agent with the live tests in [TESTING.md](../TESTING.md#3-live-tests-verifying-an-agent).
 
-## Try a preview agent
+## Testing a preview agent
 
-Install Chronicle's core and the hook packages you want, instead of the default package `mode41/chronicle`. APM doesn't allow a repository package and one of its subdirectory packages in the same project, so if you installed `mode41/chronicle` already, `apm uninstall mode41/chronicle` first.
+Install Chronicle for the agent like any other:
 
 ```bash
-# a preview agent alone
-apm install mode41/chronicle/packages/core mode41/chronicle/packages/hooks-codex --target codex
-
-# together with Claude Code
-apm install mode41/chronicle/packages/core mode41/chronicle/packages/hooks-claude \
-            mode41/chronicle/packages/hooks-codex --target claude,codex
+apm install mode41/chronicle --target codex     # or gemini, cursor, copilot, opencode
 ```
 
-The hook packages are `hooks-codex`, `hooks-gemini`, `hooks-cursor` and `hooks-copilot`.
+Then work as usual for a while: settle a decision in chat, approve a plan (where the agent has plans), try `/log-decision`, `/chronicle-review` and `/chronicle-status`, and look at what lands in `docs/decisions/` and `.chronicle/log.jsonl`. For a thorough run, follow the live tests in [TESTING.md](../TESTING.md#3-live-tests-verifying-an-agent).
 
-Without its hook package a preview agent still gets the rule (natively in Cursor and Copilot, via `AGENTS.md` in Codex and Gemini CLI), the skills and the `decision-logger` agent. The hook package adds plan capture and audit mode, and for Gemini CLI the `/log-decision`, `/chronicle-review` and `/chronicle-status` commands, for Copilot in VS Code the matching prompt files. Remove it with `apm uninstall mode41/chronicle/packages/hooks-<agent>`.
+Then tell us how it went with a [test report](https://github.com/mode41/chronicle/issues/new?template=agent-test-report.md), whether it worked or not. That is how an agent leaves preview.
 
-If you try one, please report what worked and what didn't in an issue. That is how an agent leaves preview.
+**Migrating from 0.3.0.** If you installed `mode41/chronicle/packages/core` and a hook package separately, uninstall both (`apm uninstall mode41/chronicle/packages/core mode41/chronicle/packages/hooks-<agent>`) and run `apm install mode41/chronicle --target <agents>`.
 
 ## Workarounds for the gaps
 

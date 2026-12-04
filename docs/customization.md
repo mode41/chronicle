@@ -51,7 +51,7 @@ The keys are `claude`, `copilot`, `cursor` and `opencode`. How the setting reach
 
 | Agent | How |
 |---|---|
-| Claude Code, Copilot, Cursor | At session start, Chronicle's hook tells the agent to pass the model when it invokes `decision-logger`. Takes effect in the next session. Copilot and Cursor need their hook package (see [agent support](harnesses.md#try-a-preview-agent)). |
+| Claude Code, Copilot, Cursor | At session start, Chronicle's hook tells the agent to pass the model when it invokes `decision-logger`. Takes effect in the next session. |
 | OpenCode | OpenCode reads a subagent's model from its own config. Run `chronicle-adr agent-config` (or `/chronicle-status`, which offers it): it writes the model to `agent.decision-logger.model` in `opencode.json`. Restart OpenCode afterwards. |
 | Codex | Codex can't set a model for one subagent. `default_subagent_model` in Codex's `config.toml` sets it for all subagents, if that suits you. |
 | Gemini CLI | No subagent is installed; the skill runs in the main agent, so there's nothing to set. |
@@ -108,4 +108,4 @@ The guard is a safety net that works without any agent. It checks a commit's fil
 - No plan capture: `"capture": {"planAccept": false}`. The rule and manual capture keep working.
 - Plans as ADRs, but no archived copies: `"archivePlans": false`.
 - No audit: `"judge": {"mode": "off"}` (the default).
-- One agent only: `apm install mode41/chronicle --target claude`.
+- Only some agents: name them in `--target`, for example `apm install mode41/chronicle --target claude` or `--target claude,codex`.

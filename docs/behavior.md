@@ -1,6 +1,6 @@
 # Behavior reference
 
-This page describes exactly what Chronicle does, event by event: what it reads, what it writes, what it tells the agent, and what it never does. It is meant for people who want to understand, debug or extend Chronicle. For a shorter overview, see [How it works](how-it-works.md). The hook behavior of agents other than Claude Code applies once their [preview hook package](harnesses.md#try-a-preview-agent) is installed.
+This page describes exactly what Chronicle does, event by event: what it reads, what it writes, what it tells the agent, and what it never does. It is meant for people who want to understand, debug or extend Chronicle. For a shorter overview, see [How it works](how-it-works.md). Agents other than Claude Code are in [preview](harnesses.md#testing-a-preview-agent): their behavior follows their documented hook payloads but hasn't been verified live.
 
 The source of truth is `packages/engine/chronicle-hook` (the hook engine) and `packages/core/.apm/skills/chronicle-adr/scripts/chronicle-adr` (the bookkeeping script).
 

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Installs Chronicle with APM into a fixture project for every target and checks
-# the deployed files against the support matrix: first the default package
-# (core + Claude Code hooks), then each preview hook package on top. Then
-# uninstalls everything and checks the cleanup.
+# Installs Chronicle with APM into a fixture project for every target, checks
+# the deployed files against the support matrix, then uninstalls it and checks
+# the cleanup.
 # shellcheck disable=SC2015  # "cond && ok || fail" is intended
 set -uo pipefail
 
@@ -40,7 +39,7 @@ done
 [ -x "$P/.claude/hooks/hooks-claude/scripts/chronicle-hook" ] && ok "engine executable" || fail "engine executable"
 grep -q 'in the same turn' "$P/.claude/rules/chronicle.md" 2>/dev/null && ok "rule (same-turn wording)" || fail "rule (same-turn wording)"
 
-echo "== Other agents, default package (core only, no hooks)"
+echo "== Core for the other agents"
 has  "codex agent (toml)"        .codex/agents/decision-logger.toml
 has  "skills via .agents"        .agents/skills/chronicle-adr/SKILL.md
 grep -q 'in the same turn' "$P/.cursor/rules/chronicle.mdc" 2>/dev/null && ok "cursor rule (same-turn wording)" || fail "cursor rule (same-turn wording)"
@@ -48,35 +47,23 @@ has  "cursor agent"              .cursor/agents/decision-logger.md
 grep -q 'in the same turn' "$P/.github/instructions/chronicle.instructions.md" 2>/dev/null && ok "copilot rule (same-turn wording)" || fail "copilot rule (same-turn wording)"
 has  "copilot agent"             .github/agents/decision-logger.agent.md
 has  "opencode agent"            .opencode/agents/decision-logger.md
-hasnt "no codex hooks"           .codex/hooks.json
-hasnt "no cursor hooks"          .cursor/hooks.json
-hasnt "no copilot hooks"         .github/hooks
-{ [ ! -f "$P/.gemini/settings.json" ] || ! grep -q chronicle-hook "$P/.gemini/settings.json"; } && ok "no gemini hooks" || fail "no gemini hooks"
-hasnt "no gemini commands"       .gemini/commands/log-decision.toml
 
-echo "== apm install preview hook packages"
-for h in codex gemini cursor copilot; do
-  # shellcheck disable=SC2086
-  (cd "$P" && $APM install "$ROOT/packages/hooks-$h" >"$TMP/install-$h.log" 2>&1) \
-    && ok "apm install hooks-$h" || { fail "apm install hooks-$h"; cat "$TMP/install-$h.log"; }
-done
-
-echo "== Codex (preview)"
+echo "== Codex"
 for e in SessionStart UserPromptSubmit PostToolUse Stop; do jqok "hook $e" .codex/hooks.json ".hooks.$e != null"; done
 
-echo "== Gemini CLI (preview)"
+echo "== Gemini CLI"
 for e in SessionStart BeforeAgent BeforeTool AfterTool AfterAgent; do jqok "hook $e" .gemini/settings.json ".hooks.$e != null"; done
 jqok "Stop not mapped to SessionEnd" .gemini/settings.json '.hooks.SessionEnd == null'
 jqok "timeouts converted to milliseconds" .gemini/settings.json '[.hooks.AfterAgent[].hooks[] | select(.command | test("chronicle-hook")) | .timeout] == [60000]'
 has  "/log-decision command"     .gemini/commands/log-decision.toml
 has  "/chronicle-review command" .gemini/commands/chronicle-review.toml
 
-echo "== Cursor (preview)"
+echo "== Cursor"
 for e in sessionStart beforeSubmitPrompt postToolUse afterAgentResponse stop; do jqok "hook $e" .cursor/hooks.json ".hooks.$e != null"; done
 jqok "stop has no loop_limit (audit never continues)" .cursor/hooks.json '.hooks.stop[0] | has("loop_limit") | not'
 jqok "postToolUse matches Write (ADR write tracking)" .cursor/hooks.json '[.hooks.postToolUse[] | select(any(.hooks[]?; .command | test("chronicle-hook")))] | all(.matcher == "Write")'
 
-echo "== Copilot (preview)"
+echo "== Copilot"
 f="$(find "$P/.github/hooks" -maxdepth 1 -name "*chronicle*.json" 2>/dev/null | head -1)"; f="${f#"$P"/}"
 [ -n "$f" ] && ok "hook file" || fail "hook file"
 for e in sessionStart userPromptSubmitted preToolUse postToolUse agentStop; do jqok "hook $e (native format)" "$f" ".hooks.${e}[0].bash | test(\"chronicle-hook\")"; done
@@ -99,22 +86,17 @@ grep -qE '@(\./)?AGENTS\.md' "$P/GEMINI.md" 2>/dev/null \
   && ok "GEMINI.md generated with AGENTS.md import" || fail "GEMINI.md generated with AGENTS.md import" "$(head -20 "$P/GEMINI.md" 2>&1)"
 
 echo "== apm uninstall"
-for h in codex gemini cursor copilot; do
-  # shellcheck disable=SC2086
-  (cd "$P" && $APM uninstall "$ROOT/packages/hooks-$h" >"$TMP/uninstall-$h.log" 2>&1) \
-    && ok "apm uninstall hooks-$h" || { fail "apm uninstall hooks-$h"; tail -20 "$TMP/uninstall-$h.log"; }
-done
-hasnt "codex hooks removed"      .codex/hooks.json
-hasnt "cursor hooks removed"     .cursor/hooks.json
-{ [ ! -f "$P/.gemini/settings.json" ] || ! grep -q chronicle-hook "$P/.gemini/settings.json"; } && ok "gemini hooks removed" || fail "gemini hooks removed"
-f="$(find "$P/.github/hooks" -maxdepth 1 -name "*chronicle*.json" 2>/dev/null | head -1)"
-[ -z "$f" ] && ok "copilot hooks removed" || fail "copilot hooks removed" "$f"
 # shellcheck disable=SC2086
 (cd "$P" && $APM uninstall "$ROOT" >"$TMP/uninstall.log" 2>&1) && ok "apm uninstall succeeded" || { fail "apm uninstall succeeded"; tail -20 "$TMP/uninstall.log"; }
 jqok  "user hook still there"    .claude/settings.json '[.hooks.Stop[].hooks[].command] | index("echo user-hook") != null'
 jqok  "chronicle hooks removed"  .claude/settings.json '[.. | .command? // empty | strings] | any(test("chronicle-hook")) | not'
 hasnt "claude skill removed"     .claude/skills/chronicle-adr
 hasnt "engine removed"           .claude/hooks/hooks-claude/scripts/chronicle-hook
+hasnt "codex hooks removed"      .codex/hooks.json
+hasnt "cursor hooks removed"     .cursor/hooks.json
+{ [ ! -f "$P/.gemini/settings.json" ] || ! grep -q chronicle-hook "$P/.gemini/settings.json"; } && ok "gemini hooks removed" || fail "gemini hooks removed"
+f="$(find "$P/.github/hooks" -maxdepth 1 -name "*chronicle*.json" 2>/dev/null | head -1)"
+[ -z "$f" ] && ok "copilot hooks removed" || fail "copilot hooks removed"
 
 echo
 echo "passed: $PASS  failed: $FAIL"

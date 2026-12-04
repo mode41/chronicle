@@ -20,7 +20,7 @@ Three layers:
 
 ## 2. APM install test: `make test-apm`
 
-`tests/apm-install.sh` installs this repository with APM 0.39.0 into a temporary project with `.claude`, `.codex`, `.gemini`, `.cursor`, `.github` and `.opencode`. It checks that the default package deploys the core to every agent and hooks only for Claude Code, then installs each preview hook package (`packages/hooks-<agent>`) on top. It checks every deployed file and hook entry against the support matrix, including that each agent gets the current rule text, that a pre-existing user hook survives, that Gemini doesn't get a `SessionEnd` mapping, and that Copilot gets the native hook format. It also runs the documented `AGENTS.md` setup: a hand-written `AGENTS.md` is left alone by default, with `compilation.agents_md.mode: managed_section` the rule lands between the markers while your own text stays, and a generated `GEMINI.md` imports `AGENTS.md`. It then uninstalls the preview packages and the package itself, and checks that only Chronicle's entries are gone. To test another APM version: `make test-apm APM=apm`.
+`tests/apm-install.sh` installs this repository with APM 0.39.0 into a temporary project with `.claude`, `.codex`, `.gemini`, `.cursor`, `.github` and `.opencode`. It checks every deployed file and hook entry against the support matrix, including that each agent gets the current rule text, that a pre-existing user hook survives, that Gemini doesn't get a `SessionEnd` mapping, and that Copilot gets the native hook format. It also runs the documented `AGENTS.md` setup: a hand-written `AGENTS.md` is left alone by default, with `compilation.agents_md.mode: managed_section` the rule lands between the markers while your own text stays, and a generated `GEMINI.md` imports `AGENTS.md`. It then uninstalls the package and checks that only Chronicle's entries are gone. To test another APM version: `make test-apm APM=apm`.
 
 ## 3. Live tests: verifying an agent
 
@@ -28,9 +28,7 @@ An agent counts as verified when L1–L10 below pass with a live agent. Create o
 
 ```bash
 mkdir chronicle_test_claude && cd chronicle_test_claude && git init
-apm install /path/to/chronicle --target claude      # verified agents; also opencode (core only)
-# preview agents: core plus the agent's hook package instead of the default package
-apm install /path/to/chronicle/packages/core /path/to/chronicle/packages/hooks-codex --target codex
+apm install /path/to/chronicle --target claude      # or codex, gemini, cursor, copilot, opencode
 ```
 
 For Codex, Gemini CLI and OpenCode, also add the rule to `AGENTS.md` ([how](docs/getting-started.md#add-the-chronicle-rule-to-agentsmd-codex-gemini-cli-opencode)). Start the agent from the project root, and watch `tail -F .chronicle/log.jsonl` in a second terminal. Run the steps in order in one project; later steps build on what earlier ones created.
@@ -71,4 +69,4 @@ Each item is an assumption the code makes from the agent's documentation that on
 
 ### Reporting results
 
-Open an issue or a pull request with the agent and its version, the steps you ran and what happened (`.chronicle/log.jsonl` lines help). Once L1–L10 pass for an agent, its hook package moves into the root `apm.yml`, and the agent's status in the README and `docs/harnesses.md` changes to verified.
+Open an [agent test report](https://github.com/mode41/chronicle/issues/new?template=agent-test-report.md) with the agent and its version, the steps you ran and what happened (`.chronicle/log.jsonl` lines help). Once L1–L10 pass for an agent, its status in the README, `docs/index.md`, `docs/getting-started.md` and `docs/harnesses.md` changes to verified.

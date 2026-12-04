@@ -3,14 +3,15 @@
 1. **Install APM** 0.39 or later (once per machine): `pipx install apm-cli` or `uv tool install apm-cli`, or use `uvx --from apm-cli apm …` without installing. Older versions don't install the rule for Claude Code.
 2. **Add Chronicle** from your project root:
    ```bash
-   apm install mode41/chronicle --target claude
+   apm install mode41/chronicle
    ```
-   `--target claude` deploys Chronicle for Claude Code and is saved to your `apm.yml`. Commit `apm.yml` and `apm.lock.yaml` so your team gets the same setup with a plain `apm install`. Using an agent in preview? See [below](#what-to-expect-in-your-agent).
-3. **Check it**: run `/chronicle-status` in Claude Code. It shows the config and offers to create `.chronicle.json` with the template you prefer.
-4. **Try it.** Switch Claude Code to plan mode (Shift+Tab) and ask:
+   APM detects your agent from the files it keeps in your project, such as `.claude/`, `.cursor/`, `.codex/` or `GEMINI.md`. If it finds none or several, name them: `--target claude`, `codex`, `gemini`, `cursor`, `copilot` or `opencode`, or several at once: `--target claude,codex`. Commit `apm.yml` and `apm.lock.yaml` so your team gets the same setup with a plain `apm install`. What "preview" means: [below](#what-to-expect-in-your-agent).
+   For Codex, Gemini CLI and OpenCode, also [add the rule to `AGENTS.md`](#add-the-chronicle-rule-to-agentsmd-codex-gemini-cli-opencode) once; the other agents get it automatically.
+3. **Check it**: run `/chronicle-status` in your agent (in Codex: `$chronicle-status`). It shows the config, confirms the agent can see the rule and offers to create `.chronicle.json` with the template you prefer.
+4. **Try it.** Ask your agent for a plan (in Claude Code, switch to plan mode with Shift+Tab):
    > *Plan how this project should handle configuration. Compare environment variables vs. a YAML file. Pick one and explain the trade-offs.*
 
-   Approve the plan, or just say "go ahead". Chronicle archives the plan to `docs/decisions/_plans/` and the agent writes an ADR such as `docs/decisions/0001-configuration-via-environment-variables.md`.
+   Approve the plan, or just say "go ahead". The agent writes an ADR such as `docs/decisions/0001-configuration-via-environment-variables.md`, and where the agent has a plan event (Claude Code, Gemini CLI, Copilot CLI) Chronicle also archives the plan to `docs/decisions/_plans/`.
 5. **Mid-session**: settle something in chat ("let's go with SQLite instead of Redis for the cache"). The agent records it in the same turn, because Chronicle's rule tells it to.
 6. **Commit** the ADRs with the code they explain. Run `/chronicle-review` at the end of longer sessions.
 
@@ -18,7 +19,7 @@
 
 **Claude Code** is verified end to end with a live agent: plans turn into ADRs, the agent records decisions made in chat, `/log-decision`, `/chronicle-review` and `/chronicle-status` work, and audit mode is available. No extra setup.
 
-**Codex, Gemini CLI, Cursor, GitHub Copilot and OpenCode are in preview.** Their support is implemented and unit-tested but not yet verified with a live agent. Installing Chronicle there gives you the rule, the skills and the `decision-logger` agent; hooks (plan capture, audit mode) and full support arrive agent by agent. To try an agent's hooks early, see [Try a preview agent](harnesses.md#try-a-preview-agent). Details per agent: [agent support](harnesses.md).
+**Codex, Gemini CLI, Cursor, GitHub Copilot and OpenCode are in preview.** Chronicle installs its full support for them, including hooks where the agent has them, but it hasn't been verified with a live agent yet. Please try it and tell us how it went: [report a test](https://github.com/mode41/chronicle/issues/new?template=agent-test-report.md). How to test: [Testing a preview agent](harnesses.md#testing-a-preview-agent). Details per agent: [agent support](harnesses.md).
 
 ## Add the Chronicle rule to AGENTS.md (Codex, Gemini CLI, OpenCode)
 

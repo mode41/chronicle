@@ -61,7 +61,7 @@ Each item is an assumption the code makes from the agent's documentation that on
 
 | Agent              | Check |
 | ------------------ | ----- |
-| All                | How reliably the agent follows the rule (L1, L2, L3, and over a longer session with audit mode). |
+| All                | How reliably the agent follows the rule (L1, L2, L3, and over a longer session with audit mode). With `logger.model` set, the `decision-logger` call carries that model (Claude Code: the `Agent` tool input in the session transcript; OpenCode: `opencode debug agent decision-logger`), and the ADRs it writes are as complete as with the session model. |
 | Codex              | The rule is read from `AGENTS.md` and followed. `UserPromptSubmit` carries the user's text in `prompt`; `Stop` carries `last_assistant_message`. For audit: `codex exec` (`-s read-only --ephemeral --skip-git-repo-check -c features.hooks=false`) succeeds (no `audit-unavailable`) and its output parses. |
 | Gemini CLI         | The rule is read through `GEMINI.md` → `AGENTS.md`. The plan file named by `plan_filename` (absolute, project-relative or relative to `GEMINI_PLANS_DIR`) is found (L6, L8). Hooks run from the project root. `AfterAgent` carries `prompt_response`; `gemini -p … --output-format json` puts the text in `.response`. |
 | Cursor             | The rule in `.cursor/rules/` is applied. `postToolUse(Write)` carries the file path in `tool_input` (`file_path` or `path`), so ADR writes are noticed. For audit: `afterAgentResponse` (with `text`) fires before `stop`, and `agent -p --mode ask --output-format json` puts the text in `.result`. |

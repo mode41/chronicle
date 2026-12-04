@@ -167,6 +167,39 @@ mkdir -p "$P/.chronicle/state/older"; printf '{"plan":"# Old","path":"","ts":"0"
 out="$(hook claude session-start '{"session_id":"new"}')"
 expect "planAccept false -> no session-start reminder" '. == {}' "$out"
 
+echo "== engine: decision-logger model hint"
+HINT='set its model to .haiku.'
+new_project
+out="$(hook claude session-start '{"session_id":"m0"}')"
+expect "logger.model unset -> no session-start context" '. == {}' "$out"
+printf '{"logger":{"model":"haiku"}}' > "$P/.chronicle.json"
+out="$(hook claude session-start '{"session_id":"m1"}')"
+expect "logger.model -> SessionStart hint, nothing visible" "(.hookSpecificOutput.additionalContext | test(\"$HINT\")) and (has(\"systemMessage\") | not)" "$out"
+out="$(hook copilot session-start '{"sessionId":"m2"}')"
+expect "copilot: hint as additionalContext" ".additionalContext | test(\"$HINT\")" "$out"
+out="$(hook codex session-start '{"session_id":"m3"}')"
+expect "codex: no hint (no per-call model)" '. == {}' "$out"
+printf '{"logger":{"model":{"claude":"sonnet","opencode":"anthropic/claude-haiku-4-5"}}}' > "$P/.chronicle.json"
+out="$(hook claude session-start '{"session_id":"m4"}')"
+expect "per-agent logger.model -> the agent's entry" '.hookSpecificOutput.additionalContext | test("model to .sonnet.")' "$out"
+out="$(hook cursor session-start '{"session_id":"m5"}')"
+expect "per-agent logger.model without the agent's entry -> no hint" '. == {}' "$out"
+printf '{"logger":{"model":"haiku"}}' > "$P/.chronicle.json"
+hook claude pre-tool "{\"session_id\":\"mo\",\"tool_name\":\"ExitPlanMode\",\"tool_input\":{\"plan\":\"$PLAN\"}}" >/dev/null
+out="$(hook claude session-start '{"session_id":"m6"}')"
+expect "hint and plan reminder together, user sees only the plan" "(.hookSpecificOutput.additionalContext | test(\"$HINT\")) and (.hookSpecificOutput.additionalContext | test(\"Cache layer\")) and (.systemMessage | test(\"model\") | not)" "$out"
+printf '{"logger":{"model":"haiku"},"capture":{"planAccept":false}}' > "$P/.chronicle.json"
+out="$(hook claude session-start '{"session_id":"m7"}')"
+expect "planAccept false -> hint still given" ".hookSpecificOutput.additionalContext | test(\"$HINT\")" "$out"
+printf '{"logger":{"model":"haiku"}}' > "$P/.chronicle.json"
+hook claude pre-tool "{\"session_id\":\"mp\",\"tool_name\":\"ExitPlanMode\",\"tool_input\":{\"plan\":\"$PLAN\"}}" >/dev/null
+out="$(hook claude post-tool "{\"session_id\":\"mp\",\"tool_name\":\"ExitPlanMode\",\"tool_response\":{\"plan\":\"$PLAN\"}}")"
+expect "plan promotion names the model" '.hookSpecificOutput.additionalContext | test("decision-logger subagent [(]model .haiku.[)]")' "$out"
+new_project
+hook claude pre-tool "{\"session_id\":\"mq\",\"tool_name\":\"ExitPlanMode\",\"tool_input\":{\"plan\":\"$PLAN\"}}" >/dev/null
+out="$(hook claude post-tool "{\"session_id\":\"mq\",\"tool_name\":\"ExitPlanMode\",\"tool_response\":{\"plan\":\"$PLAN\"}}")"
+expect "plan promotion without logger.model names no model" '.hookSpecificOutput.additionalContext | test("[(]model ") | not' "$out"
+
 echo "== chronicle-adr: plans"
 ADR="$ROOT/packages/core/.apm/skills/chronicle-adr/scripts/chronicle-adr"
 new_project
@@ -280,6 +313,7 @@ grep -q '](_plans/p.md)' "$f4" && ok "adr: --plan link relative to the ADR (abso
 f5="$(bash "$A" new --title "Plan link outside" --plan "$P/plans/x.md")"
 grep -q '](../../plans/x.md)' "$f5" && ok "adr: --plan link outside the decisions dir" || fail "adr: --plan link outside the decisions dir" "$(tail -n1 "$f5")"
 bash "$A" index >/dev/null && grep -q 'Redis for cache' "$P/docs/decisions/README.md" && ok "adr: index" || fail "adr: index" "missing"
+expect "adr: logger.model defaults to null" '.logger.model == null' "$(bash "$A" config)"
 printf '{"judge":{"mode":"audit"}}' > "$P/.chronicle.json"
 expect "adr: user config deep-merged over defaults" '.judge.mode == "audit" and .judge.timeoutSec == 20 and .decisionsDir == "docs/decisions"' "$(bash "$A" config)"
 printf '{}' > "$P/package.json"; git -C "$P" add package.json
@@ -288,6 +322,29 @@ printf '{"guard":{"mode":"block"}}' > "$P/.chronicle.json"
 bash "$A" guard --staged 2>/dev/null && fail "guard: block mode exits non-zero" "zero" || ok "guard: block mode exits non-zero"
 git -C "$P" add docs/decisions/0008-redis-for-cache.md
 bash "$A" guard --staged 2>/dev/null && ok "guard: passes when an ADR is added" || fail "guard: passes when an ADR is added" "non-zero"
+unset CHRONICLE_PROJECT_DIR
+
+echo "== chronicle-adr: agent-config (OpenCode)"
+new_project; export CHRONICLE_PROJECT_DIR="$P"
+printf '{"logger":{"model":"anthropic/claude-haiku-4-5"}}' > "$P/.chronicle.json"
+bash "$A" agent-config | grep -q "nothing to do" && [ ! -e "$P/opencode.json" ] && ok "agent-config: no OpenCode agent -> nothing to do" || fail "agent-config: no OpenCode agent -> nothing to do" "changed something"
+mkdir -p "$P/.opencode/agents"; touch "$P/.opencode/agents/decision-logger.md"
+bash "$A" agent-config >/dev/null
+# shellcheck disable=SC2016  # "$schema" is a JSON key
+expect "agent-config: creates opencode.json with the model" '."$schema" == "https://opencode.ai/config.json" and .agent["decision-logger"].model == "anthropic/claude-haiku-4-5"' "$(cat "$P/opencode.json")"
+printf '{"theme":"x","agent":{"build":{"model":"a/b"}}}' > "$P/opencode.json"
+printf '{"logger":{"model":{"claude":"haiku","opencode":"openai/gpt-5-mini"}}}' > "$P/.chronicle.json"
+bash "$A" agent-config >/dev/null
+expect "agent-config: keeps other keys, uses the opencode entry" '.theme == "x" and .agent.build.model == "a/b" and .agent["decision-logger"].model == "openai/gpt-5-mini"' "$(cat "$P/opencode.json")"
+printf '{"agents":{"build":{}}}' > "$P/opencode.json"
+bash "$A" agent-config >/dev/null
+expect "agent-config: writes under an existing agents object" '.agents["decision-logger"].model == "openai/gpt-5-mini" and (has("agent") | not)' "$(cat "$P/opencode.json")"
+rm "$P/opencode.json"; printf '// mine\n{}\n' > "$P/opencode.jsonc"
+out="$(bash "$A" agent-config)"
+[ ! -e "$P/opencode.json" ] && grep -q '^// mine' "$P/opencode.jsonc" && printf '%s' "$out" | grep -q 'openai/gpt-5-mini' \
+  && ok "agent-config: opencode.jsonc untouched, line to add printed" || fail "agent-config: opencode.jsonc untouched, line to add printed" "$out"
+rm "$P/opencode.jsonc"; printf '{"logger":{"model":{"claude":"haiku"}}}' > "$P/.chronicle.json"
+bash "$A" agent-config | grep -q "nothing to do" && [ ! -e "$P/opencode.json" ] && ok "agent-config: no model for opencode -> no change" || fail "agent-config: no model for opencode -> no change" "changed something"
 unset CHRONICLE_PROJECT_DIR
 
 echo

@@ -27,6 +27,7 @@ DEFAULT_CONFIG='{
   "archivePlans": true,
   "capture": { "planAccept": true },
   "judge": { "mode": "off", "model": null, "timeoutSec": 20 },
+  "logger": { "model": null },
   "guard": { "mode": "warn", "paths": [
     "package.json", "go.mod", "pyproject.toml", "requirements*.txt", "Cargo.toml",
     "pom.xml", "build.gradle*", "Gemfile", "composer.json",
@@ -311,6 +312,8 @@ chronicle-adr <command>
   plans                          id<TAB>date<TAB>title<TAB>path of plans proposed but not implemented
   plans done ID                  mark plan ID as recorded: archive it (unless archivePlans is false),
                                  print the archive path for --plan, end its reminders
+  agent-config                   write logger.model into the agent's own config where the agent
+                                 needs it there (OpenCode: opencode.json)
 EOF
 }
 
@@ -335,8 +338,30 @@ cmd_init() {
   echo "$CONFIG_FILE"
 }
 
+# OpenCode can't take a subagent model per call, but merges opencode.json's
+# agent.<name> entry into the installed agent file. "agent" works in OpenCode
+# 1.x and 2.x; a config that already uses 2.x's "agents" gets it there.
+cmd_agent_config() {
+  if [ ! -f "$PROJECT_DIR/.opencode/agents/decision-logger.md" ]; then echo "nothing to do"; return; fi
+  local model oc="$PROJECT_DIR/opencode.json"
+  model="$(cfg '.logger.model | if type == "string" then . elif type == "object" then (.opencode // empty) else empty end')"
+  if [ -z "$model" ]; then echo "nothing to do: logger.model is not set for opencode"; return; fi
+  if [ ! -f "$oc" ] && [ -f "$PROJECT_DIR/opencode.jsonc" ]; then
+    echo "opencode.jsonc not changed (comments would be lost); add this to it:"
+    jq -n --arg m "$model" '{agent:{"decision-logger":{model:$m}}}'
+    return
+  fi
+  # shellcheck disable=SC2016  # "$schema" is a JSON key, not a variable
+  local cur='{"$schema":"https://opencode.ai/config.json"}'
+  if [ -f "$oc" ]; then cur="$(jq -c . "$oc" 2>/dev/null)" || die "invalid JSON in $oc"; fi
+  jq --arg m "$model" 'if (.agents | type) == "object" then .agents["decision-logger"].model = $m
+                       else .agent["decision-logger"].model = $m end' <<< "$cur" > "$oc.tmp" && mv "$oc.tmp" "$oc"
+  echo "opencode.json: decision-logger model set to $model (takes effect when OpenCode restarts)"
+}
+
 case "${1:-}" in
   config) config ;;
+  agent-config) cmd_agent_config ;;
   init) shift; cmd_init "$@" ;;
   next-number) next_number ;;
   new) shift; cmd_new "$@" ;;

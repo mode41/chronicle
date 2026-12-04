@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Report briefly, in this order:
 
-1. **Config**: run `chronicle-adr config` (script path: see the chronicle-adr skill). Show decisions dir, template and `judge.mode` (`off` or `audit`). If `.chronicle.json` is missing, offer to create it with `chronicle-adr init` and ask which template the user wants (`adr-nygard` default, `adr-extended`, `adr-lightweight`).
+1. **Config**: run `chronicle-adr config` (script path: see the chronicle-adr skill). Show decisions dir, template, `judge.mode` (`off` or `audit`) and `logger.model` ("session model" when unset). If `.chronicle.json` is missing, offer to create it with `chronicle-adr init` and ask which template the user wants (`adr-nygard` default, `adr-extended`, `adr-lightweight`).
 2. **Rule**: the agent records decisions because of the Chronicle rule, so check that it can see it:
    - Claude Code: `.claude/rules/chronicle.md`. Cursor: `.cursor/rules/chronicle.mdc`. Copilot: `.github/instructions/chronicle.instructions.md`.
    - Codex and OpenCode: `AGENTS.md` contains "Architectural decisions (Chronicle)". Gemini CLI: the same, and `GEMINI.md` imports `@./AGENTS.md`.
@@ -22,4 +22,7 @@ Report briefly, in this order:
      - Gemini CLI: accept the hook trust prompt; hooks only run in trusted folders.
      - APM approval gate on: run `apm approve chronicle`.
      - OpenCode and Copilot in VS Code have no Chronicle hooks; that is fine, the rule, `/log-decision` and `/chronicle-review` work there.
-5. **Pending**: run `chronicle-adr plans` (plans proposed but not yet implemented: id, date, title, plan file). Offer `/log-decision` for them. With `capture.planAccept: false` none are kept.
+5. **Logger model**: only if `logger.model` is set.
+   - OpenCode (`.opencode/agents/decision-logger.md` exists): run `chronicle-adr agent-config` and report what it did; OpenCode picks the change up when it restarts.
+   - Codex: say that Codex can't set a model for one subagent, so `decision-logger` uses the session model there.
+6. **Pending**: run `chronicle-adr plans` (plans proposed but not yet implemented: id, date, title, plan file). Offer `/log-decision` for them. With `capture.planAccept: false` none are kept.

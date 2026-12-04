@@ -116,6 +116,7 @@ docs/decisions/
   "archivePlans": true,
   "capture": { "planAccept": true },
   "judge": { "mode": "off", "model": null, "timeoutSec": 20 },
+  "logger": { "model": null },
   "guard": { "mode": "warn" }
 }
 ```

@@ -13,11 +13,12 @@ The most effective setting isn't in this file: it's the rule the agent follows. 
   "archivePlans": true,
   "capture": { "planAccept": true },
   "judge": { "mode": "off", "model": null, "timeoutSec": 20 },
+  "logger": { "model": null },
   "guard": { "mode": "warn", "paths": ["package.json", "go.mod", "Dockerfile*", "*.tf", "..."] }
 }
 ```
 
-Changes take effect immediately, at the next hook call or command; no restart or reinstall is needed. They never touch existing ADRs.
+Changes take effect immediately, at the next hook call or command; no restart or reinstall is needed. The exception is `logger.model`, which applies from the next session. They never touch existing ADRs.
 
 | Key | Default | What it changes |
 |---|---|---|
@@ -28,8 +29,34 @@ Changes take effect immediately, at the next hook call or command; no restart or
 | `judge.mode` | `off` | `audit`: after every turn a small model checks your last message and the agent's reply and logs the decisions it sees. It never interrupts the agent and records nothing. With `audit`, `/chronicle-status` also lists possible misses; with `off` it can't. See [Audit mode](getting-started.md#audit-mode-optional). |
 | `judge.model` | `null` | Only used in audit mode. `null` = `haiku` for Claude Code and the CLI's default model elsewhere, which may be a large, slow one: set a small model for Codex, Gemini, Cursor and Copilot. The value is passed to the CLI's model option as is. |
 | `judge.timeoutSec` | `20` | Only used in audit mode. How long a judge call may take before it is stopped and logged as `audit-unavailable`. Keep it below 55: the stop hook itself is killed after 60 s. |
+| `logger.model` | `null` | Model for the `decision-logger` subagent. `null` = the session model. A string applies to every agent; an object such as `{"claude": "haiku", "opencode": "anthropic/claude-haiku-4-5"}` sets one per agent. See [A smaller model for the decision-logger](#a-smaller-model-for-the-decision-logger). |
 | `guard.mode` | `warn` | Only used by [`chronicle-adr guard`](#git-guard). `warn` prints a message and lets the commit through; `block` stops the commit. |
 | `guard.paths` | dependency manifests, Dockerfiles, IaC, CI config | Only used by the guard. Globs for files that usually carry a decision. **Your list replaces the default list**, it doesn't add to it; run `chronicle-adr config` to copy the defaults first. |
+
+## A smaller model for the decision-logger
+
+The `decision-logger` subagent writes the ADRs. By default it runs on the same model as your session. Its work is mostly mechanical (the main agent hands it the decision, the script does the bookkeeping), so a smaller model usually does just as well and costs fewer tokens:
+
+```json
+{ "logger": { "model": "haiku" } }
+```
+
+Model names differ per agent. If your team uses several agents, set one per agent:
+
+```json
+{ "logger": { "model": { "claude": "haiku", "copilot": "claude-haiku-4.5", "opencode": "anthropic/claude-haiku-4-5" } } }
+```
+
+The keys are `claude`, `copilot`, `cursor` and `opencode`. How the setting reaches the agent:
+
+| Agent | How |
+|---|---|
+| Claude Code, Copilot, Cursor | At session start, Chronicle's hook tells the agent to pass the model when it invokes `decision-logger`. Takes effect in the next session. Copilot and Cursor need their hook package (see [agent support](harnesses.md#try-a-preview-agent)). |
+| OpenCode | OpenCode reads a subagent's model from its own config. Run `chronicle-adr agent-config` (or `/chronicle-status`, which offers it): it writes the model to `agent.decision-logger.model` in `opencode.json`. Restart OpenCode afterwards. |
+| Codex | Codex can't set a model for one subagent. `default_subagent_model` in Codex's `config.toml` sets it for all subagents, if that suits you. |
+| Gemini CLI | No subagent is installed; the skill runs in the main agent, so there's nothing to set. |
+
+Limits on the agents' side: in Copilot, when the session model is "Auto", subagents always use the session model. In Cursor, on legacy request-based plans without Max Mode, subagents run on Composer regardless.
 
 ## Moving the decisions folder
 
@@ -62,6 +89,7 @@ Agents call it for you; you need it for the git guard and for checks. It is inst
 | `index` | Regenerates `<decisionsDir>/README.md`. |
 | `plans` | Plans proposed but not implemented: id, date, title, plan file. |
 | `plans done ID` | Marks a plan as recorded: archives it to `_plans/` (unless `archivePlans` is `false`), prints the archive path for `new --plan`, and ends its reminders. `/log-decision` does this for you. |
+| `agent-config` | Writes `logger.model` into the agent's own config where the agent needs it there (OpenCode: `opencode.json`). Leaves the file alone if `logger.model` is unset for OpenCode or Chronicle isn't installed for OpenCode. |
 | `guard [--staged \| --range A..B]`, `guard install` | See below. |
 
 ## Git guard

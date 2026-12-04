@@ -41,7 +41,7 @@ The engine is called as `chronicle-hook --harness <claude|codex|gemini|cursor|co
 A typical session in Claude Code, which supports every path:
 
 ```
-session starts ──► SessionStart        remind about an unimplemented plan from an earlier session (if any)
+session starts ──► SessionStart        model hint for decision-logger (if set); remind about an unimplemented plan (if any)
 user prompt   ──► UserPromptSubmit     record the turn start and the prompt text
 agent plans   ──► PreToolUse(ExitPlanMode)   store plan as pending
   approved    ──► PostToolUse(ExitPlanMode)  promote: archive plan, ask for one ADR per decision
@@ -59,7 +59,7 @@ Each row is one logical engine event. The engine maps it to the agent's native n
 
 | Engine event | Claude Code | Codex | Gemini CLI | Cursor | Copilot | What Chronicle does |
 |---|---|---|---|---|---|---|
-| `session-start` | `SessionStart` | `SessionStart` | `SessionStart` | `sessionStart` | `sessionStart` | Deletes session state older than 7 days. If an earlier session left a plan that was never implemented, reminds once (section 4, "Never implemented"). |
+| `session-start` | `SessionStart` | `SessionStart` | `SessionStart` | `sessionStart` | `sessionStart` | Deletes session state older than 7 days. If `logger.model` is set, tells the agent which model to pass to `decision-logger` (section 8). If an earlier session left a plan that was never implemented, reminds once (section 4, "Never implemented"). |
 | `prompt` | `UserPromptSubmit` | `UserPromptSubmit` | `BeforeAgent` | `beforeSubmitPrompt` | `userPromptSubmitted` | Records when the turn started and stores the prompt text (the documented `prompt` field) for audit mode. Outputs nothing. |
 | `pre-tool` | `PreToolUse(ExitPlanMode)` | — | `BeforeTool(exit_plan_mode)` | — | `preToolUse` | If the tool is the plan tool, stores the plan as pending. Never blocks the tool. |
 | `post-tool` | `PostToolUse(ExitPlanMode\|Edit\|Write\|MultiEdit\|NotebookEdit)` | `PostToolUse(apply_patch\|Edit\|Write)` | `AfterTool(exit_plan_mode\|write_file\|replace)` | `postToolUse(Write)` | `postToolUse` | Plan tool: promote (Claude Code) or store as pending (others). Edit tool: note ADR writes, promote a pending plan on the first project edit. Other tools: nothing. |
@@ -188,6 +188,7 @@ Chronicle talks to the agent in exactly these situations. The wording is in the 
 |---|---|---|
 | Plan promoted | added context on the tool result | no |
 | Unimplemented plan from an earlier session (once per plan) | added context at session start; in Claude Code and Gemini CLI also a message shown to you | no |
+| `logger.model` set (every session) | added context at session start, to the agent only: "when you invoke the decision-logger subagent, set its model to …". The plan-promotion message names the model too. Not sent in Codex and Gemini CLI, which can't choose a subagent's model per call. | no |
 
 Everything else the agent knows about Chronicle comes from the rule and the skills. Audit mode tells the agent nothing.
 

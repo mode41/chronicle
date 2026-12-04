@@ -61,7 +61,7 @@ If you try one, please report what worked and what didn't in an issue. That is h
 Full support. Hooks: `SessionStart`, `UserPromptSubmit`, `PreToolUse(ExitPlanMode)`, `PostToolUse(ExitPlanMode|Edit|Write|MultiEdit|NotebookEdit)`, `Stop` (audit only). The rule is installed to `.claude/rules/chronicle.md` and is loaded every turn. The audit judge runs `claude -p --model haiku` with hooks disabled, no tools, no session persistence, in an empty temp directory.
 
 ### Codex
-Codex has no plan-approval event (`update_plan` is a progress checklist), so everything rests on the rule in `AGENTS.md`. The hooks only matter for audit mode; they need trust in `/hooks`, and Codex re-asks after each update because trust is bound to the hook's hash. For audit mode, set `judge.model` to a small model; otherwise the CLI default is used.
+Codex has no plan-approval event (`update_plan` is a progress checklist), so everything rests on the rule in `AGENTS.md`. The hooks only matter for audit mode; they need trust in `/hooks`, and Codex re-asks after each update because trust is bound to the hook's hash. For audit mode, set `judge.model` to a small model; otherwise the CLI default is used. `logger.model` has no effect in Codex: it can't set a model for a single subagent.
 
 ### Gemini CLI
 Note: Google replaced Gemini CLI with Antigravity CLI for free-tier and Google One users on June 18, 2026. Chronicle supports Gemini CLI only; Antigravity hasn't been looked at.
@@ -77,7 +77,7 @@ Hooks run in Copilot CLI and the cloud agent (`.github/hooks/`). For audit mode,
 **Copilot in VS Code.** VS Code's Copilot agent shares the Copilot CLI's hook runtime and format, and reads `.github/hooks/*.json` from trusted folders, so Chronicle's Copilot hooks most likely run there with the same payloads. This hasn't been tested. VS Code also gets the rule, the agent and the prompt files (`/log-decision`, `/chronicle-review`), which work either way. The same runtime also reads `.claude/settings.json`, so if you use Claude Code in the same repository, Chronicle's Claude hooks may run in VS Code as well. With audit mode off that is harmless, because the hooks only record the prompt and handle plans; with audit mode on, a turn may be judged twice.
 
 ### OpenCode
-No hook system. Decisions are recorded through the rule in `AGENTS.md` (one-time setup, see [Getting started](getting-started.md#add-the-chronicle-rule-to-agentsmd-codex-gemini-cli-opencode)), the `decision-logger` agent and the skills, with `/chronicle-review` and the git guard as safety nets. Plans have no hook, and there's no audit mode.
+No hook system. Decisions are recorded through the rule in `AGENTS.md` (one-time setup, see [Getting started](getting-started.md#add-the-chronicle-rule-to-agentsmd-codex-gemini-cli-opencode)), the `decision-logger` agent and the skills, with `/chronicle-review` and the git guard as safety nets. Plans have no hook, and there's no audit mode. For `logger.model`, run `chronicle-adr agent-config`, which writes the model to `opencode.json` ([details](customization.md#a-smaller-model-for-the-decision-logger)).
 
 ## Known limitations
 

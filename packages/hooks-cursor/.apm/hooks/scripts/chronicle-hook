@@ -109,6 +109,19 @@ emit_context() { # emit_context <logical-event> <text>
   esac
 }
 
+# Model for the decision-logger subagent: .logger.model is a string for every
+# agent or an object keyed by harness. Codex and Gemini can't choose a
+# subagent's model per call, so they get no hint.
+logger_model() {
+  case "$HARNESS" in codex|gemini) return 0 ;; esac
+  jq -r --arg h "$HARNESS" '.logger.model | if type == "string" then . elif type == "object" then (.[$h] // empty) else empty end' <<< "$CONFIG" 2>/dev/null
+}
+logger_hint() {
+  local m; m="$(logger_model)"
+  [ -n "$m" ] && printf 'Chronicle: when you invoke the decision-logger subagent, set its model to "%s".' "$m"
+  return 0
+}
+
 # ---------------------------------------------------------------- state
 turn_start() { cat "$SDIR/turn-start" 2>/dev/null || echo 0; }
 
@@ -281,8 +294,9 @@ promote_plan() { # promote_plan <text> <path>  (prints hook output)
     printf '%s\n' "$text" > "$archive"
   fi
   log_event "$(jq -nc --arg a "$rel" '{action:"plan-promoted", archive:$a}')"
-  local msg
-  msg="Chronicle: you are implementing an approved plan${rel:+ (archived at $rel)}. Before continuing, record its decisions: invoke the decision-logger subagent (or follow the chronicle-adr skill) and write ONE ADR PER DISTINCT architectural or design decision in the plan, Status: Accepted${rel:+, passing --plan $rel to chronicle-adr new}. Skip pure task steps that involve no choice between alternatives. Then continue with the implementation."
+  local msg model
+  model="$(logger_model)"
+  msg="Chronicle: you are implementing an approved plan${rel:+ (archived at $rel)}. Before continuing, record its decisions: invoke the decision-logger subagent${model:+ (model \"$model\")} (or follow the chronicle-adr skill) and write ONE ADR PER DISTINCT architectural or design decision in the plan, Status: Accepted${rel:+, passing --plan $rel to chronicle-adr new}. Skip pure task steps that involve no choice between alternatives. Then continue with the implementation."
   emit_context post-tool "$msg"
 }
 
@@ -308,25 +322,32 @@ edited_paths() {
 }
 
 # ================================================================= events
-on_session_start() { # remind once about plans that were proposed but never implemented
+on_session_start() { # model hint for the decision-logger; remind once about unimplemented plans
   ensure_state || { allow; return; }
   find "$STATE_ROOT" -mindepth 1 -maxdepth 1 -type d -mtime +7 -exec rm -rf {} + 2>/dev/null
-  if [ "$(cfg '.capture.planAccept')" = "false" ]; then allow; return; fi
-  local list="" d f text path title day
-  for d in "$STATE_ROOT"/*/; do
-    f="${d}pending-plan.json"; [ -f "$f" ] || continue
-    path="$(jq -r '.path // ""' "$f")"; text="$(jq -r '.plan // ""' "$f")"
-    [ -n "$path" ] && [ -f "$path" ] && text="$(cat "$path")"
-    title="$(printf '%s' "$text" | grep -m1 -v '^[[:space:]]*$' | sed -E 's/^#+[[:space:]]*//' | cut -c1-80)"
-    day="$(date -d "@$(jq -r .ts "$f")" +%F 2>/dev/null || date -r "$(jq -r .ts "$f")" +%F 2>/dev/null)"
-    list="${list}- \"${title:-untitled plan}\"${day:+ from $day}${path:+ ($path)}"$'\n'
-    mv "$f" "${d}pending-plan.reminded.json"   # remind once, not in every new session
-  done
-  if [ -z "$list" ]; then allow; return; fi
+  local hint list="" d f text path title day
+  hint="$(logger_hint)"
+  if [ "$(cfg '.capture.planAccept')" != "false" ]; then
+    for d in "$STATE_ROOT"/*/; do
+      f="${d}pending-plan.json"; [ -f "$f" ] || continue
+      path="$(jq -r '.path // ""' "$f")"; text="$(jq -r '.plan // ""' "$f")"
+      [ -n "$path" ] && [ -f "$path" ] && text="$(cat "$path")"
+      title="$(printf '%s' "$text" | grep -m1 -v '^[[:space:]]*$' | sed -E 's/^#+[[:space:]]*//' | cut -c1-80)"
+      day="$(date -d "@$(jq -r .ts "$f")" +%F 2>/dev/null || date -r "$(jq -r .ts "$f")" +%F 2>/dev/null)"
+      list="${list}- \"${title:-untitled plan}\"${day:+ from $day}${path:+ ($path)}"$'\n'
+      mv "$f" "${d}pending-plan.reminded.json"   # remind once, not in every new session
+    done
+  fi
+  if [ -z "$list" ]; then
+    if [ -n "$hint" ]; then emit_context session-start "$hint"; else allow; fi
+    return
+  fi
   log_event '{"action":"plan-reminder"}'
   local ctx="Chronicle: these plans were proposed in an earlier session but never implemented or recorded:
 ${list}
 In your first reply, mention them in one sentence and ask whether the user wants their decisions recorded as ADRs (/log-decision) or the plan implemented. Don't record anything unasked."
+  [ -n "$hint" ] && ctx="${hint}
+${ctx}"
   local visible="Chronicle: unimplemented plan(s) from an earlier session:
 ${list}Ask the agent to record their decisions (/log-decision) or implement them, or ignore this."
   case "$HARNESS" in

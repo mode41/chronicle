@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An issue template for agent test reports.
 - `logger.model` in `.chronicle.json`: run the `decision-logger` subagent on a smaller model, as one model for every agent or one per agent. Claude Code, Copilot and Cursor get it as a session-start hint; for OpenCode, the new `chronicle-adr agent-config` writes it to `opencode.json`.
 
+### Fixed
+- `chronicle-adr new --plan` no longer links a plan file outside the project, such as the agent's own `~/.claude/plans/`. That link was dead for everyone else and exposed a home path. It now warns and leaves the link out.
+
 ## [0.3.0] - 2026-12-04
 
 First public release. Claude Code is supported and verified end to end; Codex, Gemini CLI, Cursor, GitHub Copilot and OpenCode are in preview.

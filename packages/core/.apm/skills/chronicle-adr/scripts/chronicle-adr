@@ -58,15 +58,21 @@ relpath() {
 
 # A plan path as given (absolute, relative to the cwd, or relative to the project),
 # rewritten relative to the decisions dir so the ADR's link resolves.
+# A plan outside the project and the decisions dir (e.g. the agent's own
+# ~/.claude/plans/) would be a dead link for everyone else: warn and print nothing.
 plan_link() {
-  local plan="$1" dir="$2" abs
+  local plan="$1" dir="$2" abs proj
   case "$plan" in
     /*) abs="$plan" ;;
     *) if [ -e "$PWD/$plan" ]; then abs="$PWD/$plan"; else abs="$PROJECT_DIR/$plan"; fi ;;
   esac
   [ -e "$abs" ] && abs="$(cd "$(dirname "$abs")" && pwd -P)/$(basename "$abs")"
-  dir="$(cd "$dir" && pwd -P)"
-  relpath "$dir" "$abs"
+  dir="$(cd "${dir:?}" && pwd -P)"
+  proj="$(cd "${PROJECT_DIR:?}" && pwd -P)"
+  case "$abs" in
+    "$proj"/*|"$dir"/*) relpath "$dir" "$abs" ;;
+    *) echo "chronicle-adr: --plan $plan is outside the project, not linked. Archive it first with 'chronicle-adr plans done ID' and pass the printed path." >&2 ;;
+  esac
 }
 
 slugify() {

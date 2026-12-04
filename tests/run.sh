@@ -312,6 +312,10 @@ f4="$(bash "$A" new --title "Plan link absolute" --plan "$P/docs/decisions/_plan
 grep -q '](_plans/p.md)' "$f4" && ok "adr: --plan link relative to the ADR (absolute input)" || fail "adr: --plan link relative to the ADR (absolute input)" "$(tail -n1 "$f4")"
 f5="$(bash "$A" new --title "Plan link outside" --plan "$P/plans/x.md")"
 grep -q '](../../plans/x.md)' "$f5" && ok "adr: --plan link outside the decisions dir" || fail "adr: --plan link outside the decisions dir" "$(tail -n1 "$f5")"
+OUTSIDE="$(mktemp -d)"; printf '# Private plan\n' > "${OUTSIDE:?}/private.md"
+f6="$(bash "$A" new --title "Plan link outside project" --plan "$OUTSIDE/private.md" 2>"$OUTSIDE/err")"
+if [ -f "$f6" ] && ! grep -q 'private.md' "$f6" && grep -q 'outside the project' "$OUTSIDE/err"; then ok "adr: --plan outside the project is not linked, with a warning"; else fail "adr: --plan outside the project is not linked, with a warning" "$(tail -n2 "$f6"; cat "$OUTSIDE/err")"; fi
+rm -rf "${OUTSIDE:?}"
 bash "$A" index >/dev/null && grep -q 'Redis for cache' "$P/docs/decisions/README.md" && ok "adr: index" || fail "adr: index" "missing"
 expect "adr: logger.model defaults to null" '.logger.model == null' "$(bash "$A" config)"
 printf '{"judge":{"mode":"audit"}}' > "$P/.chronicle.json"

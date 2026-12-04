@@ -16,7 +16,7 @@ The script lives in this skill's folder: `scripts/chronicle-adr` (for example `.
    - same choice → skip it, it is already recorded;
    - different choice → the new ADR supersedes the old one (step 4 uses `--supersedes N`); tell the user.
 3. **Choose the status.** `Accepted` when the plan was approved or the user agreed / it is being implemented; otherwise `Proposed`. Follow the status a Chronicle hook message gives you.
-4. **Create the file.** `chronicle-adr new --title "<noun phrase>" --status <Accepted|Proposed> [--supersedes N] [--plan <archived plan path>]`. It prints the new file's path and fills in number, date and status.
+4. **Create the file.** `chronicle-adr new --title "<noun phrase>" --status <Accepted|Proposed> [--supersedes N] [--plan <archived plan path>]`. It prints the new file's path and fills in number, date and status. Pass `--plan` only with the path `chronicle-adr plans done` printed; never the agent's own plan file (e.g. under `~/.claude/plans/`), which nobody else can open.
 5. **Fill in the sections** of the created file with Edit/Write. Keep every heading the template created. Replace each placeholder question with real content:
    - **Context**: the forces and constraints that made a decision necessary, taken from the conversation.
    - **Decision**: what was chosen, concretely (names, versions, scope).

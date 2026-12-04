@@ -1,0 +1,25 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.3.0] - 2026-12-04
+
+First public release. Claude Code is supported and verified end to end; Codex, Gemini CLI, Cursor, GitHub Copilot and OpenCode are in preview.
+
+### Added
+- Distribution as an [APM](https://github.com/microsoft/apm) package: `apm install mode41/chronicle --target claude`. One core package (skills, templates, `decision-logger` agent, rule) and one hook package per agent; the hook packages of preview agents install separately.
+- A rule, installed for every agent, that tells the agent to record each settled decision in the same turn, one ADR per decision, including quick acceptances and choices the agent makes while implementing.
+- Plan capture: plans are tracked when proposed and turned into ADRs when approved or when implementation starts; approved plans are archived verbatim and linked from their ADRs. An unimplemented plan is named once at the start of the next session.
+- `chronicle-adr` script for numbering, templates, supersede, the index and a git `guard` (pre-commit or CI).
+- Skills `chronicle-adr`, `log-decision`, `chronicle-review` and `chronicle-status`.
+- Optional audit mode (`"judge": {"mode": "audit"}`): a small model, run through the agent's own CLI, logs decisions it sees after each turn and whether an ADR was written; `/chronicle-status` lists possible misses.
+- Three ADR templates: `adr-nygard` (default), `adr-extended`, `adr-lightweight`.
+- Unit tests (`make test`) and an APM install test (`make test-apm`).
+
+[Unreleased]: https://github.com/mode41/chronicle/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/mode41/chronicle/releases/tag/v0.3.0

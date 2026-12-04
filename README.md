@@ -1,0 +1,152 @@
+# Chronicle
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![CI](https://github.com/mode41/chronicle/actions/workflows/ci.yml/badge.svg)](https://github.com/mode41/chronicle/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/mode41/chronicle)](https://github.com/mode41/chronicle/releases)
+[![Stars](https://img.shields.io/github/stars/mode41/chronicle?style=flat)](https://github.com/mode41/chronicle/stargazers)
+
+**Chronicle detects the architecture decisions made in your coding agent sessions and documents them as ADRs in your repo, autonomously in the background.** That includes the decisions the agent makes on its own, which would otherwise be silently dropped.
+
+Chronicle is built as an open-source agent package using [APM](https://github.com/microsoft/apm) and currently supports Claude Code, with Codex, Gemini CLI, Cursor, GitHub Copilot and OpenCode in preview.
+
+![A Claude Code session: the user answers "pick sqlite", Chronicle's decision-logger agent records the decision in the background as ADR 0002 and notes that ADR 0001, about the cache backend, is unaffected](media/example.png)
+
+*Figure: Using chronicle, the agent records a decision automatically and relates it to an earlier ADR.*
+
+## Install
+
+From the root of your project:
+
+```bash
+apm install mode41/chronicle --target claude
+```
+
+No APM yet? Install it once with `pipx install apm-cli` or `uv tool install apm-cli` (version 0.39 or later). Commit `apm.yml` and `apm.lock.yaml` so your team gets the same setup with a plain `apm install`.
+
+## Quickstart in 3 steps
+
+**1. Install** with the command above. Claude Code picks chronicle up in the next session.
+
+**2. Check the setup.** Run `/chronicle-status` in Claude Code. It shows the configuration, confirms the agent can see chronicle's rule and offers to create `.chronicle.json`.
+
+**3. Make a decision.** Tell the agent something like *"let's use Postgres for the primary store"*. In the same turn, an ADR appears in `docs/decisions/`:
+
+```markdown
+# 0001. Postgres for primary store
+
+Date: 2026-04-27
+
+## Status
+
+Accepted
+
+## Decision
+
+Use Postgres 16 as the primary transactional store. Schema migrations managed
+via dbmate. Connection pooling via pgbouncer in transaction mode.
+```
+
+Full examples: [`examples/decisions/`](examples/decisions/). Next steps: [Getting started](docs/getting-started.md).
+
+## What it does
+
+- **Decisions are recorded as you or your agent make them.** A short rule tells the agent to record each settled decision in the same turn.
+- **Plans become ADRs.** When you approve a plan, or start implementing one without approving it, chronicle archives the plan and the agent writes one ADR per decision in it.
+- **Manual capture is always there.** `/log-decision` records a decision, and `/chronicle-review` sweeps the conversation for unrecorded ones.
+- **Bookkeeping is deterministic.** A script handles numbering, file names, templates, status changes and the index.
+- **Optional audit mode** measures how many decisions the agent misses: a cheap judge model logs decisions without an ADR, and `/chronicle-status` lists them. See [Audit mode](docs/getting-started.md#audit-mode-optional).
+- **Nothing gets in your way.** Hooks only add context. They never block a turn or make the agent continue.
+- **No account, no telemetry.** Everything stays in your repository.
+
+## Supported agents
+
+**Claude Code** is verified end to end with a live agent, with no extra setup.
+
+**Codex, Gemini CLI, Cursor, GitHub Copilot and OpenCode are in preview.** Their support is implemented and unit-tested but not yet verified with a live agent. Installing Chronicle there gives you the rule, the skills and the `decision-logger` agent; hooks (plan capture, audit mode) and full support arrive agent by agent.
+
+To try an agent's hooks early:
+
+```bash
+apm install mode41/chronicle/packages/hooks-codex   # or hooks-gemini, hooks-cursor, hooks-copilot
+```
+
+Details per agent: [agent support](docs/harnesses.md).
+
+## Requirements
+
+- [APM](https://github.com/microsoft/apm) 0.39 or later
+- `bash` 3.2 or later, `jq`, `git`
+- Linux, macOS or Windows with WSL. The hooks are bash scripts, so agents running natively on Windows can't run them. Tested on Linux so far.
+
+## Usage
+
+Mostly, work as usual. You do not have to do anything you are not already doing for it to extract ADRs.
+
+- **Approve a plan**, or say "go ahead" and start implementing: ADRs appear in `docs/decisions/`, the plan in `docs/decisions/_plans/`.
+- **Settle something in conversation**: the agent records it in the same turn.
+- **`/log-decision [what you decided]`** records something by hand.
+- **`/chronicle-review`** finds decisions that slipped through, at the end of a session.
+- **`/chronicle-status`** checks the setup and recent activity.
+- **Review the ADRs** in your diff like any other file, and commit them with the code they explain.
+
+**Git guard (optional).** `bash .claude/skills/chronicle-adr/scripts/chronicle-adr guard install` adds a pre-commit hook that warns when dependency manifests, Dockerfiles, IaC or CI config change without a new ADR. It works without any agent. Details: [Git guard](docs/customization.md#git-guard).
+
+## What you get
+
+```
+docs/decisions/
+  0001-postgres-for-primary-store.md       one ADR per decision (template of your choice)
+  0002-sqlite-for-local-cache.md
+  README.md                                generated index: number, title, status, date
+  _plans/20261125T093815Z-cache-layer.md   approved plans, verbatim, linked from their ADRs
+.chronicle.json                            config, in the project root (optional)
+.chronicle/                                local state and activity log (self-gitignored)
+```
+
+## Configuration
+
+`.chronicle.json` in the project root. All keys are optional:
+
+```json
+{
+  "decisionsDir": "docs/decisions",
+  "template": "adr-nygard",
+  "archivePlans": true,
+  "capture": { "planAccept": true },
+  "judge": { "mode": "off", "model": null, "timeoutSec": 20 },
+  "guard": { "mode": "warn" }
+}
+```
+
+Templates: `adr-nygard` (default), `adr-extended` (frontmatter, alternatives, rationale), `adr-lightweight`. What each key does: [Customization](docs/customization.md).
+
+## Update and uninstall
+
+```bash
+apm update mode41/chronicle
+apm uninstall mode41/chronicle
+```
+
+**If you installed the git guard, remove it first** (`.git/hooks/pre-commit`, or the guard line in it): it calls a script that uninstalling removes, so commits would fail.
+
+Uninstalling removes Chronicle's hooks, scripts, skills, agent and rule and leaves your other hooks alone. Your ADRs, plans and `.chronicle.json` stay: they are your records. Delete the local `.chronicle/` folder if you like.
+
+## Documentation
+
+- [Getting started](docs/getting-started.md)
+- [How it works](docs/how-it-works.md): capture flows, the rule, audit mode
+- [Agent support](docs/harnesses.md): full matrix, preview agents, per-agent notes
+- [Behavior reference](docs/behavior.md): every event, message, file and log entry
+- [Customization](docs/customization.md)
+- [Why ADRs](docs/why-adrs.md)
+- [Scaling up](docs/scaling-up.md)
+
+## Contributing
+
+Issues and pull requests are welcome, and so are reports from people trying a preview agent. `make all` lints and runs the unit tests; `make test-apm` installs the package into a fixture project. See [CONTRIBUTING.md](CONTRIBUTING.md) and [TESTING.md](TESTING.md).
+
+Please report security issues privately as described in [SECURITY.md](SECURITY.md). This project follows a [Code of Conduct](CODE_OF_CONDUCT.md) and is released under the [MIT license](LICENSE).
+
+## About
+
+Chronicle is an open-source project by [mode41](https://mode41.com/?utm_source=github&utm_medium=readme&utm_campaign=chronicle), the team behind [architrace](https://architrace.io/?utm_source=github&utm_medium=readme&utm_campaign=chronicle). Chronicle records decisions locally, in your repository; architrace is where they become governed context across teams (see [Scaling up](docs/scaling-up.md)).

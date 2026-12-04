@@ -1,0 +1,9 @@
+name: chronicle
+version: 0.3.0
+description: Detects the architecture decisions made in your AI coding agent sessions and documents them as ADRs in your repo, autonomously in the background.
+author: mode41
+license: MIT
+dependencies:
+  apm:
+    - ./packages/core
+    - ./packages/hooks-claude

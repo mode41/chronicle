@@ -1,0 +1,4 @@
+name: chronicle-core
+version: 0.3.0
+description: Chronicle ADR skill and templates, decision-logger agent, rule and commands (installed for every agent).
+license: MIT

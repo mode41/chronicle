@@ -1,0 +1,5 @@
+name: chronicle-hooks-codex
+version: 0.3.0
+description: Chronicle hook wiring for Codex
+license: MIT
+targets: [codex]

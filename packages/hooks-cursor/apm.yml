@@ -1,0 +1,5 @@
+name: chronicle-hooks-cursor
+version: 0.3.0
+description: Chronicle hook wiring for Cursor
+license: MIT
+targets: [cursor]

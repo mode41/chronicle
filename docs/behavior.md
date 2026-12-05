@@ -2,7 +2,7 @@
 
 This page describes exactly what Chronicle does, event by event: what it reads, what it writes, what it tells the agent, and what it never does. It is meant for people who want to understand, debug or extend Chronicle. For a shorter overview, see [How it works](how-it-works.md). Agents other than Claude Code are in [preview](harnesses.md#testing-a-preview-agent): their behavior follows their documented hook payloads but hasn't been verified live.
 
-The source of truth is `packages/engine/chronicle-hook` (the hook engine) and `packages/core/.apm/skills/chronicle-adr/scripts/chronicle-adr` (the bookkeeping script).
+The source of truth is `packages/engine/chronicle-hook` (the hook engine) and `packages/core/.apm/skills/chronicle-adr/scripts/chronicle` (the bookkeeping script).
 
 ## Contents
 
@@ -28,7 +28,7 @@ The source of truth is `packages/engine/chronicle-hook` (the hook engine) and `p
 |---|---|---|
 | Hook engine `chronicle-hook` | `.claude/hooks/…/scripts/`, `.codex/hooks/…`, etc. (one copy per agent) | Reacts to the agent's hook events: plan capture, ADR write tracking and the optional audit. Never writes ADR prose itself and never blocks a turn. |
 | Judge prompt `judge-prompt.md` | next to the engine | Instructions for the small model used in audit mode. |
-| `chronicle-adr` script | inside the `chronicle-adr` skill folder | Numbering, file names, templates, status changes, index, git guard. Deterministic. |
+| `chronicle` script | inside the `chronicle-adr` skill folder | Numbering, file names, templates, status changes, index, git guard. Deterministic. |
 | `chronicle-adr` skill | `.claude/skills/`, `.agents/skills/` | Procedure and quality bar for writing an ADR. |
 | `decision-logger` subagent | the agent's agents folder | Runs the skill in its own context so ADR writing doesn't fill up the main conversation. |
 | `log-decision`, `chronicle-review`, `chronicle-status` | skills, plus commands or prompts where the agent supports them | Manual capture, sweep and diagnostics. |
@@ -88,7 +88,7 @@ Whichever of these comes first:
 |---|---|---|
 | `PostToolUse(ExitPlanMode)` | Claude Code | This event only fires when the user approved the plan. |
 | First edit of a file inside the project while a plan is pending | Claude Code, Gemini, Codex*, Cursor*, Copilot | Covers "Esc → ask a question → go ahead": you never approved the dialog, but implementation started. |
-| `/log-decision` with no arguments | all | Not a hook: the agent records the decisions of the plan being implemented, or of an earlier pending plan you name. For a pending plan it runs `chronicle-adr plans done <id>` first, which archives the plan (unless `archivePlans` is `false`), logs `plan-promoted` and ends its reminders. |
+| `/log-decision` with no arguments | all | Not a hook: the agent records the decisions of the plan being implemented, or of an earlier pending plan you name. For a pending plan it runs `chronicle plans done <id>` first, which archives the plan (unless `archivePlans` is `false`), logs `plan-promoted` and ends its reminders. |
 
 \* Codex and Cursor have no plan tool event, so they never have a pending plan. The edit trigger only matters where a plan was stored.
 
@@ -108,7 +108,7 @@ If `archivePlans` is `false`, step 3 is skipped and the message doesn't ask for 
 
 ### Never implemented
 
-A pending plan that is never promoted produces no ADR and no archive. At the next session start Chronicle reminds you **once**: it names the plan (its first line, date and file) and suggests `/log-decision`. In Claude Code and Gemini CLI the reminder is shown to you directly (`systemMessage`) and also given to the agent; in Cursor and Copilot only the agent gets it, and mentions it in its first reply. The plan is then marked `pending-plan.reminded.json` and isn't mentioned again. It stays listed by `chronicle-adr plans` and `/chronicle-status` until it is recorded (`/log-decision`) or its session state expires. With `capture.planAccept: false` there are no reminders. Session state is deleted after 7 days.
+A pending plan that is never promoted produces no ADR and no archive. At the next session start Chronicle reminds you **once**: it names the plan (its first line, date and file) and suggests `/log-decision`. In Claude Code and Gemini CLI the reminder is shown to you directly (`systemMessage`) and also given to the agent; in Cursor and Copilot only the agent gets it, and mentions it in its first reply. The plan is then marked `pending-plan.reminded.json` and isn't mentioned again. It stays listed by `chronicle plans` and `/chronicle-status` until it is recorded (`/log-decision`) or its session state expires. With `capture.planAccept: false` there are no reminders. Session state is deleted after 7 days.
 
 ## 5. Decisions made in conversation
 
@@ -118,7 +118,7 @@ No hook decides whether a decision was made. The agent does, following the rule 
 - This includes decisions the user settles briefly ("ok", "do that", "option B" after options were laid out) and decisions the agent makes while implementing: adding or dropping a dependency, picking a library, pattern, data model, storage or protocol, changing module boundaries or a convention.
 - Routine steps, bug fixes and refactors without a design change are not recorded.
 - When implementing an approved plan, record its decisions first.
-- Never record a decision twice: check `chronicle-adr list`, and don't start a second `decision-logger` for the same decision.
+- Never record a decision twice: check `chronicle list`, and don't start a second `decision-logger` for the same decision.
 
 The rule's full text is in `packages/core/.apm/instructions/chronicle.instructions.md`. Where each agent reads it is listed in section 13. An agent that can't see the rule (Codex, Gemini CLI or OpenCode without the `AGENTS.md` setup) records nothing on its own.
 
@@ -130,7 +130,7 @@ The rule's full text is in `packages/core/.apm/instructions/chronicle.instructio
 |---|---|---|
 | Plan capture (section 4) | a plan is approved or implemented | Claude Code, Gemini CLI, Copilot CLI |
 | `/chronicle-review` | you run it, usually at the end of a session | every agent |
-| `chronicle-adr guard` | at commit or in CI: dependency manifests, Dockerfiles, IaC or CI config changed without a new ADR | no agent needed |
+| `chronicle guard` | at commit or in CI: dependency manifests, Dockerfiles, IaC or CI config changed without a new ADR | no agent needed |
 | Audit mode (section 6) | after every turn, if switched on; logs only | every agent with hooks |
 
 ## 6. Audit mode and the judge
@@ -147,7 +147,7 @@ At every `stop`:
 6. Run the judge under the lock. Log `audit` with the decisions and `adr_this_turn`, or `audit-unavailable` if the judge couldn't run or answered with something unparseable.
 7. Allow. Always.
 
-`/chronicle-status` compares the audited decisions that had no ADR in their turn with `chronicle-adr list` by meaning, so a background `decision-logger` that finished after the turn isn't counted as a miss, and offers `/log-decision` for the rest.
+`/chronicle-status` compares the audited decisions that had no ADR in their turn with `chronicle list` by meaning, so a background `decision-logger` that finished after the turn isn't counted as a miss, and offers `/log-decision` for the rest.
 
 **Cost:** one small-model call per turn, and the end of each turn waits for it (usually a few seconds; at most `judge.timeoutSec`).
 
@@ -197,17 +197,17 @@ Everything else the agent knows about Chronicle comes from the rule and the skil
 The agent (usually the `decision-logger` subagent) follows the `chronicle-adr` skill:
 
 1. Split the input into distinct decisions. One ADR per decision. Task steps with no choice are left out.
-2. Run `chronicle-adr list`. Same subject and same choice → skip it. Same subject with a different choice → the new ADR supersedes the old one, and the user is told.
+2. Run `chronicle list`. Same subject and same choice → skip it. Same subject with a different choice → the new ADR supersedes the old one, and the user is told.
 3. Status: Accepted if approved or being implemented, Proposed otherwise, or whatever status Chronicle's message gave.
-4. `chronicle-adr new --title "<noun phrase>" --status <S> [--supersedes N] [--plan <archive>]`:
+4. `chronicle new --title "<noun phrase>" --status <S> [--supersedes N] [--plan <archive>]`:
    - takes the next 4-digit number (highest existing number + 1, gaps are kept);
    - turns the title into a slug and **refuses** if an ADR with that slug already exists;
    - fills in number, title, date, status and an id (extended template);
    - prints the path;
    - records the time in `.chronicle/state/last-adr`, which audit mode reads.
 5. The agent fills in Context, Decision, Consequences and, where the template has them, Alternatives / Rationale, using only what is in the conversation. If the reason is missing, it asks you one question instead of making one up.
-6. When superseding, `chronicle-adr supersede N --by M` changes the old ADR's Status line. It's the only change ever made to an existing ADR.
-7. `chronicle-adr index` regenerates `<decisionsDir>/README.md`.
+6. When superseding, `chronicle supersede N --by M` changes the old ADR's Status line. It's the only change ever made to an existing ADR.
+7. `chronicle index` regenerates `<decisionsDir>/README.md`.
 
 Chronicle also notices ADRs that an agent writes without the script. Any edit to `<decisionsDir>/NNNN-*.md` counts as an ADR written.
 
@@ -257,7 +257,7 @@ With audit mode off, a normal turn logs nothing. `/chronicle-status` summarizes 
 - **Any internal error** (missing `jq`, unreadable state, malformed input, a crash): the engine prints `{}`, which means "allow", and exits 0. Chronicle can fail to capture, but it can't block or break your agent.
 - **Judge failure (audit mode):** logged as `audit-unavailable`; the turn ends normally.
 - **Hook timeout:** the stop hook is registered with a 60 s timeout and all other hooks with 10 s. The audit judge's own timeout (20 s by default) keeps the stop hook well inside its limit.
-- **Malformed `.chronicle.json`:** the hooks fall back to built-in defaults. `chronicle-adr` itself stops with "invalid JSON in .chronicle.json", so the agent will report it when it tries to write an ADR.
+- **Malformed `.chronicle.json`:** the hooks fall back to built-in defaults. `chronicle` itself stops with "invalid JSON in .chronicle.json", so the agent will report it when it tries to write an ADR.
 - **Platforms:** the scripts need bash 3.2 or later, `jq` and standard Unix tools. They run on Linux, macOS and WSL, but not in agents running natively on Windows. Only Linux has been tested.
 
 ## 13. Per-agent differences

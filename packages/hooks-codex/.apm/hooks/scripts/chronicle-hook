@@ -58,11 +58,11 @@ ensure_state() {
 find_adr_tool() {
   local c
   for c in \
-    "$PROJECT_DIR/.claude/skills/chronicle-adr/scripts/chronicle-adr" \
-    "$PROJECT_DIR/.agents/skills/chronicle-adr/scripts/chronicle-adr" \
-    "$PROJECT_DIR/.gemini/skills/chronicle-adr/scripts/chronicle-adr" \
-    "$PROJECT_DIR/.github/skills/chronicle-adr/scripts/chronicle-adr" \
-    "$ENGINE_DIR/../core/.apm/skills/chronicle-adr/scripts/chronicle-adr"; do
+    "$PROJECT_DIR/.claude/skills/chronicle-adr/scripts/chronicle" \
+    "$PROJECT_DIR/.agents/skills/chronicle-adr/scripts/chronicle" \
+    "$PROJECT_DIR/.gemini/skills/chronicle-adr/scripts/chronicle" \
+    "$PROJECT_DIR/.github/skills/chronicle-adr/scripts/chronicle" \
+    "$ENGINE_DIR/../core/.apm/skills/chronicle-adr/scripts/chronicle"; do
     [ -f "$c" ] && { echo "$c"; return 0; }
   done
   return 1
@@ -296,7 +296,7 @@ promote_plan() { # promote_plan <text> <path>  (prints hook output)
   log_event "$(jq -nc --arg a "$rel" '{action:"plan-promoted", archive:$a}')"
   local msg model
   model="$(logger_model)"
-  msg="Chronicle: you are implementing an approved plan${rel:+ (archived at $rel)}. Before continuing, record its decisions: invoke the decision-logger subagent${model:+ (model \"$model\")} (or follow the chronicle-adr skill) and write ONE ADR PER DISTINCT architectural or design decision in the plan, Status: Accepted${rel:+, passing --plan $rel to chronicle-adr new}. Skip pure task steps that involve no choice between alternatives. Then continue with the implementation."
+  msg="Chronicle: you are implementing an approved plan${rel:+ (archived at $rel)}. Before continuing, record its decisions: invoke the decision-logger subagent${model:+ (model \"$model\")} (or follow the chronicle-adr skill) and write ONE ADR PER DISTINCT architectural or design decision in the plan, Status: Accepted${rel:+, passing --plan $rel to chronicle new}. Skip pure task steps that involve no choice between alternatives. Then continue with the implementation."
   emit_context post-tool "$msg"
 }
 

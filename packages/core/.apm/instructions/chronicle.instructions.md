@@ -11,5 +11,5 @@ This repository records architectural and design decisions as ADRs in the direct
 - This includes decisions the user settles briefly ("ok", "do that", "option B" after you laid out options), and decisions you make yourself while implementing: adding or dropping a dependency, picking a library, pattern, data model, storage or protocol, changing module boundaries or a convention.
 - It does not include routine steps, bug fixes or refactors without a design change.
 - When you start implementing an approved plan, record the plan's decisions first.
-- Never record the same decision twice: check `chronicle-adr list`, and don't start a second `decision-logger` while one is still running for it.
+- Never record the same decision twice: check `chronicle list`, and don't start a second `decision-logger` while one is still running for it.
 - The user can run `/log-decision` to record a decision and `/chronicle-review` to find unrecorded ones; suggest `/chronicle-review` at the end of a long session.

@@ -1,8 +1,8 @@
 # Customization
 
-Everything is configured in `.chronicle.json` in the project root (next to `.git/`, not inside `.chronicle/`). The file is optional and so is every key: whatever you leave out keeps its default. To see the configuration that is actually in effect, run `chronicle-adr config` ([where the script is](#the-chronicle-adr-script)).
+Everything is configured in `.chronicle.json` in the project root (next to `.git/`, not inside `.chronicle/`). The file is optional and so is every key: whatever you leave out keeps its default. To see the configuration that is actually in effect, run `chronicle config` ([where the script is](#the-chronicle-script)).
 
-You don't have to write the file by hand: `/chronicle-status` offers to create it, or run `chronicle-adr init [--template T] [--dir D]`. `init` writes all current settings except `guard`, so later changes to Chronicle's defaults no longer apply to the keys it wrote.
+You don't have to write the file by hand: `/chronicle-status` offers to create it, or run `chronicle init [--template T] [--dir D]`. `init` writes only the settings you give it; everything else keeps following Chronicle's defaults.
 
 The most effective setting isn't in this file: it's the rule the agent follows. If you want it stricter or looser for your project ("record every new dependency", "don't record test tooling"), add a line to your own `AGENTS.md`, `CLAUDE.md` or rules next to Chronicle's.
 
@@ -25,13 +25,13 @@ Changes take effect immediately, at the next hook call or command; no restart or
 | `decisionsDir` | `docs/decisions` | Where new ADRs, `_plans/` and the index go, relative to the project root. See [Moving the decisions folder](#moving-the-decisions-folder). |
 | `template` | `adr-nygard` | Template for **new** ADRs: `adr-nygard`, `adr-extended` (frontmatter, alternatives, rationale), `adr-lightweight`, or a path such as `./docs/my-adr-template.md`. Existing ADRs keep their format. See [Templates](#templates). |
 | `archivePlans` | `true` | `true`: an implemented plan is copied word for word to `<decisionsDir>/_plans/`, and its ADRs link to it. `false`: the plan isn't copied and its ADRs have no plan link; the agent is still asked to record the plan's decisions. |
-| `capture.planAccept` | `true` | `false`: proposed plans aren't stored, so they are neither archived nor turned into ADRs by the hook, and there is no session-start reminder; `archivePlans` then only affects `chronicle-adr plans done`. The rule, `/log-decision` and `/chronicle-review` keep working, so the agent may still record decisions from a plan on its own. |
+| `capture.planAccept` | `true` | `false`: proposed plans aren't stored, so they are neither archived nor turned into ADRs by the hook, and there is no session-start reminder; `archivePlans` then only affects `chronicle plans done`. The rule, `/log-decision` and `/chronicle-review` keep working, so the agent may still record decisions from a plan on its own. |
 | `judge.mode` | `off` | `audit`: after every turn a small model checks your last message and the agent's reply and logs the decisions it sees. It never interrupts the agent and records nothing. With `audit`, `/chronicle-status` also lists possible misses; with `off` it can't. See [Audit mode](getting-started.md#audit-mode-optional). |
 | `judge.model` | `null` | Only used in audit mode. `null` = `haiku` for Claude Code and the CLI's default model elsewhere, which may be a large, slow one: set a small model for Codex, Gemini, Cursor and Copilot. The value is passed to the CLI's model option as is. |
 | `judge.timeoutSec` | `20` | Only used in audit mode. How long a judge call may take before it is stopped and logged as `audit-unavailable`. Keep it below 55: the stop hook itself is killed after 60 s. |
 | `logger.model` | `null` | Model for the `decision-logger` subagent. `null` = the session model. A string applies to every agent; an object such as `{"claude": "haiku", "opencode": "anthropic/claude-haiku-4-5"}` sets one per agent. See [A smaller model for the decision-logger](#a-smaller-model-for-the-decision-logger). |
-| `guard.mode` | `warn` | Only used by [`chronicle-adr guard`](#git-guard). `warn` prints a message and lets the commit through; `block` stops the commit. |
-| `guard.paths` | dependency manifests, Dockerfiles, IaC, CI config | Only used by the guard. Globs for files that usually carry a decision. **Your list replaces the default list**, it doesn't add to it; run `chronicle-adr config` to copy the defaults first. |
+| `guard.mode` | `warn` | Only used by [`chronicle guard`](#git-guard). `warn` prints a message and lets the commit through; `block` stops the commit. |
+| `guard.paths` | dependency manifests, Dockerfiles, IaC, CI config | Only used by the guard. Globs for files that usually carry a decision. **Your list replaces the default list**, it doesn't add to it; run `chronicle config` to copy the defaults first. |
 
 ## A smaller model for the decision-logger
 
@@ -52,7 +52,7 @@ The keys are `claude`, `copilot`, `cursor` and `opencode`. How the setting reach
 | Agent | How |
 |---|---|
 | Claude Code, Copilot, Cursor | At session start, Chronicle's hook tells the agent to pass the model when it invokes `decision-logger`. Takes effect in the next session. |
-| OpenCode | OpenCode reads a subagent's model from its own config. Run `chronicle-adr agent-config` (or `/chronicle-status`, which offers it): it writes the model to `agent.decision-logger.model` in `opencode.json`. Restart OpenCode afterwards. |
+| OpenCode | OpenCode reads a subagent's model from its own config. Run `chronicle agent-config` (or `/chronicle-status`, which offers it): it writes the model to `agent.decision-logger.model` in `opencode.json`. Restart OpenCode afterwards. |
 | Codex | Codex can't set a model for one subagent. `default_subagent_model` in Codex's `config.toml` sets it for all subagents, if that suits you. |
 | Gemini CLI | No subagent is installed; the skill runs in the main agent, so there's nothing to set. |
 
@@ -60,7 +60,7 @@ Limits on the agents' side: in Copilot, when the session model is "Auto", subage
 
 ## Moving the decisions folder
 
-Changing `decisionsDir` only affects what happens next. Existing ADRs stay where they are, and Chronicle no longer sees them: numbering starts again at 0001 in the new folder, and duplicate checks, `chronicle-adr list`, the index, `/chronicle-review` and the audit judge only look at the new folder. To move, move the files too (`git mv docs/decisions/* adr/`), then change the setting. Keep the path relative to the project root; the git guard doesn't recognize ADRs in an absolute path.
+Changing `decisionsDir` only affects what happens next. Existing ADRs stay where they are, and Chronicle no longer sees them: numbering starts again at 0001 in the new folder, and duplicate checks, `chronicle list`, the index, `/chronicle-review` and the audit judge only look at the new folder. To move, move the files too (`git mv docs/decisions/* adr/`), then change the setting. Keep the path relative to the project root; the git guard doesn't recognize ADRs in an absolute path.
 
 ## Templates
 
@@ -69,15 +69,15 @@ The template applies to ADRs created from then on. Chronicle fills these placeho
 - `supersedes:` gets `ADR-NNNN` when the new ADR replaces an older one.
 - `links: []` gets the archived plan's path. Templates without it, such as `adr-nygard`, get a "Source plan:" line at the end instead.
 
-For the index and `chronicle-adr list` to show a status and date, keep a `status:` frontmatter line or a `## Status` section, a `Date:` or `date:` line, and the title as the first `# ` heading.
+For the index and `chronicle list` to show a status and date, keep a `status:` frontmatter line or a `## Status` section, a `Date:` or `date:` line, and the title as the first `# ` heading.
 
 ## Changing the ADR prose style
 
 Edit the quality bar in the `chronicle-adr` skill (`.claude/skills/chronicle-adr/SKILL.md` or `.agents/skills/chronicle-adr/SKILL.md`). APM treats locally edited files as yours and won't overwrite them on update unless you pass `--force`. Prefer contributing changes upstream.
 
-## The `chronicle-adr` script
+## The `chronicle` script
 
-Agents call it for you; you need it for the git guard and for checks. It is installed inside the `chronicle-adr` skill, so the path depends on the agent: `.claude/skills/chronicle-adr/scripts/chronicle-adr` for Claude Code, `.agents/skills/chronicle-adr/scripts/chronicle-adr` for the others (use whichever exists in your project). Run it from the project root with `bash <path> <command>`; `bash <path> help` lists all commands:
+Agents call it for you; you need it for the git guard and for checks. It is installed inside the `chronicle-adr` skill, so the path depends on the agent: `.claude/skills/chronicle-adr/scripts/chronicle` for Claude Code, `.agents/skills/chronicle-adr/scripts/chronicle` for the others (use whichever exists in your project). Run it from the project root with `bash <path> <command>`; `bash <path> help` lists all commands:
 
 | Command | Does |
 |---|---|

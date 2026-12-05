@@ -29,7 +29,7 @@ No APM yet? Install it once with `pipx install apm-cli` or `uv tool install apm-
 
 **1. Install** with the command above. Your agent picks Chronicle up in the next session. Claude Code, Cursor and Copilot need nothing more, no `apm compile`. For Codex, Gemini CLI and OpenCode, also add Chronicle's rule to `AGENTS.md` once ([how](docs/getting-started.md#add-the-chronicle-rule-to-agentsmd-codex-gemini-cli-opencode)).
 
-**2. Check the setup.** Run `/chronicle-status` (in Codex: `$chronicle-status`). It shows the configuration, confirms the agent can see Chronicle's rule and offers to create `.chronicle.json`.
+**2. Check the setup.** Run `/chronicle-status` (in Codex: `$chronicle-status`). It checks that the agent can see Chronicle's rule, and on a fresh install asks which ADR template you want and creates `.chronicle.json`.
 
 **3. Make a decision.** Tell the agent something like *"let's use Postgres for the primary store"*. In the same turn, an ADR appears in `docs/decisions/`:
 
@@ -94,7 +94,7 @@ Mostly, work as usual. You do not have to do anything you are not already doing 
 - **`/chronicle-status`** checks the setup and recent activity.
 - **Review the ADRs** in your diff like any other file, and commit them with the code they explain.
 
-**Git guard (optional).** `bash .claude/skills/chronicle-adr/scripts/chronicle-adr guard install` (other agents: `.agents/skills/…`) adds a pre-commit hook that warns when dependency manifests, Dockerfiles, IaC or CI config change without a new ADR. It works without any agent. Details: [Git guard](docs/customization.md#git-guard).
+**Git guard (optional).** `bash .claude/skills/chronicle-adr/scripts/chronicle guard install` (other agents: `.agents/skills/…`) adds a pre-commit hook that warns when dependency manifests, Dockerfiles, IaC or CI config change without a new ADR. It works without any agent. Details: [Git guard](docs/customization.md#git-guard).
 
 ## What you get
 

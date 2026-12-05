@@ -27,7 +27,7 @@ echo "== apm install"
   && ok "apm install succeeded" || { fail "apm install succeeded"; cat "$TMP/install.log"; }
 
 echo "== Claude Code"
-has  "skill + script"            .claude/skills/chronicle-adr/scripts/chronicle-adr
+has  "skill + script"            .claude/skills/chronicle-adr/scripts/chronicle
 has  "templates bundled"         .claude/skills/chronicle-adr/templates/adr-nygard.md
 has  "decision-logger agent"     .claude/agents/decision-logger.md
 has  "hook engine"               .claude/hooks/hooks-claude/scripts/chronicle-hook

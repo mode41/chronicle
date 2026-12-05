@@ -48,7 +48,7 @@ Then tell us how it went with a [test report](https://github.com/mode41/chronicl
 
 **Sweep.** `/chronicle-review` lists decisions in the current conversation that have no ADR and records the ones you pick. It works in every agent, including OpenCode and Copilot in VS Code.
 
-**Git guard.** `chronicle-adr guard install` adds a pre-commit hook that warns (or blocks) when decision-heavy files change without a new ADR. It works with no agent at all.
+**Git guard.** `chronicle guard install` adds a pre-commit hook that warns (or blocks) when decision-heavy files change without a new ADR. It works with no agent at all.
 
 ## Per-agent notes
 
@@ -72,7 +72,7 @@ Hooks run in Copilot CLI and the cloud agent (`.github/hooks/`). For audit mode,
 **Copilot in VS Code.** VS Code's Copilot agent shares the Copilot CLI's hook runtime and format, and reads `.github/hooks/*.json` from trusted folders, so Chronicle's Copilot hooks most likely run there with the same payloads. This hasn't been tested. VS Code also gets the rule, the agent and the prompt files (`/log-decision`, `/chronicle-review`), which work either way. The same runtime also reads `.claude/settings.json`, so if you use Claude Code in the same repository, Chronicle's Claude hooks may run in VS Code as well. With audit mode off that is harmless, because the hooks only record the prompt and handle plans; with audit mode on, a turn may be judged twice.
 
 ### OpenCode
-No hook system. Decisions are recorded through the rule in `AGENTS.md` (one-time setup, see [Getting started](getting-started.md#add-the-chronicle-rule-to-agentsmd-codex-gemini-cli-opencode)), the `decision-logger` agent and the skills, with `/chronicle-review` and the git guard as safety nets. Plans have no hook, and there's no audit mode. For `logger.model`, run `chronicle-adr agent-config`, which writes the model to `opencode.json` ([details](customization.md#a-smaller-model-for-the-decision-logger)).
+No hook system. Decisions are recorded through the rule in `AGENTS.md` (one-time setup, see [Getting started](getting-started.md#add-the-chronicle-rule-to-agentsmd-codex-gemini-cli-opencode)), the `decision-logger` agent and the skills, with `/chronicle-review` and the git guard as safety nets. Plans have no hook, and there's no audit mode. For `logger.model`, run `chronicle agent-config`, which writes the model to `opencode.json` ([details](customization.md#a-smaller-model-for-the-decision-logger)).
 
 ## Known limitations
 

@@ -22,9 +22,9 @@ check-sync: ## fail if a bundled engine copy drifted from packages/engine
 	done; done; echo "engine copies in sync"
 
 lint:
-	$(SHELLCHECK) packages/engine/chronicle-hook packages/core/.apm/skills/chronicle-adr/scripts/chronicle-adr tests/*.sh
+	$(SHELLCHECK) packages/engine/chronicle-hook packages/core/.apm/skills/chronicle-adr/scripts/chronicle tests/*.sh
 
-test: ## unit tests for the engine and chronicle-adr
+test: ## unit tests for the engine and the chronicle script
 	bash tests/run.sh
 
 test-apm: ## install the package into a fixture project with APM and check the result

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # shellcheck disable=SC2015  # "cond && ok || fail" is intended: ok/fail never fail
-# Chronicle unit tests: hook engine (all harnesses) and chronicle-adr.
+# Chronicle unit tests: hook engine (all harnesses) and the chronicle script.
 # No network, no real agent CLIs: the judge is replaced via CHRONICLE_JUDGE_CMD.
 set -uo pipefail
 
@@ -65,7 +65,7 @@ grep -q 'USER: Redis or SQLite? ok, do that.' "$JUDGE_IN" && grep -q "ASSISTANT:
 
 new_project; audit_on
 hook claude prompt '{"session_id":"a2","prompt":"Pick a cache."}' >/dev/null
-CHRONICLE_PROJECT_DIR="$P" bash "$P/.claude/skills/chronicle-adr/scripts/chronicle-adr" new --title "SQLite for local cache" >/dev/null
+CHRONICLE_PROJECT_DIR="$P" bash "$P/.claude/skills/chronicle-adr/scripts/chronicle" new --title "SQLite for local cache" >/dev/null
 hook claude stop "{\"session_id\":\"a2\",\"last_assistant_message\":\"$DECISION_MSG\"}" >/dev/null
 expect "audit: ADR written this turn is recorded" '.action == "audit" and .adr_this_turn == true' "$(last_log)"
 
@@ -200,8 +200,8 @@ hook claude pre-tool "{\"session_id\":\"mq\",\"tool_name\":\"ExitPlanMode\",\"to
 out="$(hook claude post-tool "{\"session_id\":\"mq\",\"tool_name\":\"ExitPlanMode\",\"tool_response\":{\"plan\":\"$PLAN\"}}")"
 expect "plan promotion without logger.model names no model" '.hookSpecificOutput.additionalContext | test("[(]model ") | not' "$out"
 
-echo "== chronicle-adr: plans"
-ADR="$ROOT/packages/core/.apm/skills/chronicle-adr/scripts/chronicle-adr"
+echo "== chronicle: plans"
+ADR="$ROOT/packages/core/.apm/skills/chronicle-adr/scripts/chronicle"
 new_project
 hook claude pre-tool "{\"session_id\":\"pp\",\"tool_name\":\"ExitPlanMode\",\"tool_input\":{\"plan\":\"$PLAN\"}}" >/dev/null
 out="$(CHRONICLE_PROJECT_DIR="$P" bash "$ADR" plans)"
@@ -292,9 +292,9 @@ for mode in timeout watchdog; do
   expect "judge timeout ($mode) -> unavailable, allow" '.action == "audit-unavailable"' "$(last_log)"
 done
 
-echo "== chronicle-adr"
+echo "== chronicle"
 new_project
-A="$P/.claude/skills/chronicle-adr/scripts/chronicle-adr"
+A="$P/.claude/skills/chronicle-adr/scripts/chronicle"
 export CHRONICLE_PROJECT_DIR="$P"
 f1="$(bash "$A" new --title "Postgres for primary store" --status Accepted)"
 [ "$(basename "$f1")" = "0001-postgres-for-primary-store.md" ] && ok "adr: first number + slug" || fail "adr: first number + slug" "$f1"
@@ -328,7 +328,21 @@ git -C "$P" add docs/decisions/0008-redis-for-cache.md
 bash "$A" guard --staged 2>/dev/null && ok "guard: passes when an ADR is added" || fail "guard: passes when an ADR is added" "non-zero"
 unset CHRONICLE_PROJECT_DIR
 
-echo "== chronicle-adr: agent-config (OpenCode)"
+echo "== chronicle: init"
+new_project; export CHRONICLE_PROJECT_DIR="$P"
+A="$P/.claude/skills/chronicle-adr/scripts/chronicle"
+bash "$A" init --template adr-extended >/dev/null
+expect "init: writes only the chosen setting" '. == {"template":"adr-extended"}' "$(cat "$P/.chronicle.json")"
+expect "init: other settings keep their defaults" '.decisionsDir == "docs/decisions" and (.guard.paths | length) > 0' "$(bash "$A" config)"
+[ -d "$P/docs/decisions" ] && [ -f "$P/.chronicle/.gitignore" ] && ok "init: creates the decisions dir and .chronicle/" || fail "init: creates the decisions dir and .chronicle/" "missing"
+printf '{"logger":{"model":"haiku"}}' > "$P/.chronicle.json"
+bash "$A" init --dir docs/adr >/dev/null
+expect "init: keeps the user's own settings" '. == {"logger":{"model":"haiku"},"decisionsDir":"docs/adr"}' "$(cat "$P/.chronicle.json")"
+[ -d "$P/docs/adr" ] && ok "init: creates the chosen dir" || fail "init: creates the chosen dir" "missing"
+bash "$A" init --template nope >/dev/null 2>&1 && fail "init: unknown template refused" "accepted" || ok "init: unknown template refused"
+unset CHRONICLE_PROJECT_DIR
+
+echo "== chronicle: agent-config (OpenCode)"
 new_project; export CHRONICLE_PROJECT_DIR="$P"
 printf '{"logger":{"model":"anthropic/claude-haiku-4-5"}}' > "$P/.chronicle.json"
 bash "$A" agent-config | grep -q "nothing to do" && [ ! -e "$P/opencode.json" ] && ok "agent-config: no OpenCode agent -> nothing to do" || fail "agent-config: no OpenCode agent -> nothing to do" "changed something"

@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- The `chronicle-adr` script is now called `chronicle`, because it does more than ADRs: `chronicle init`, `chronicle guard install`, `chronicle plans`. It stays in the `chronicle-adr` skill's folder (`.claude/skills/chronicle-adr/scripts/chronicle`), and the skill keeps its name. If you installed the git guard, run `chronicle guard install` again.
+- `chronicle init` writes only the settings you pass, so later changes to Chronicle's defaults still apply. A file written by an earlier `init` keeps its copied values; delete the keys you didn't change to follow the defaults again.
+
 ### Fixed
 - Getting started: the `AGENTS.md` setup now says `apm compile --target codex` (or `gemini`, `opencode`). A plain `apm compile` compiles for the targets in `apm.yml`, and when Claude Code is among them, APM leaves the rule out of `AGENTS.md`.
 

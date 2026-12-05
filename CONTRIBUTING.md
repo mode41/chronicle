@@ -30,7 +30,7 @@ If you find a bug or have a feature request, please open an issue on GitHub. Inc
 
 You need `bash`, `jq`, `git` and [uv](https://docs.astral.sh/uv/) (used to run shellcheck and APM without installing them).
 
-- `packages/core/`: skills, templates, the `chronicle-adr` script, the `decision-logger` agent and the rule. Works in every agent.
+- `packages/core/`: skills, templates, the `chronicle` script, the `decision-logger` agent and the rule. Works in every agent.
 - `packages/engine/`: the shared hook engine. **Edit it here only**, then run `make sync` to copy it into each `packages/hooks-<agent>/`.
 - `packages/hooks-<agent>/`: per-agent hook wiring (`targets:` restricts each to its agent). The root `apm.yml` installs all of them; agents not yet verified live are marked preview in the docs (see [agent support](docs/harnesses.md#testing-a-preview-agent)).
 

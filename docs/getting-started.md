@@ -7,7 +7,7 @@
    ```
    APM detects your agent from the files it keeps in your project, such as `.claude/`, `.cursor/`, `.codex/` or `GEMINI.md`. If it finds none or several, name them: `--target claude`, `codex`, `gemini`, `cursor`, `copilot` or `opencode`, or several at once: `--target claude,codex`. Commit `apm.yml` and `apm.lock.yaml` so your team gets the same setup with a plain `apm install`. What "preview" means: [below](#what-to-expect-in-your-agent).
    **Claude Code, Cursor and Copilot:** that's it, no `apm compile` needed. **Codex, Gemini CLI and OpenCode:** also [add the rule to `AGENTS.md`](#add-the-chronicle-rule-to-agentsmd-codex-gemini-cli-opencode) once.
-3. **Check it**: run `/chronicle-status` in your agent (in Codex: `$chronicle-status`). It shows the config, confirms the agent can see the rule and offers to create `.chronicle.json` with the template you prefer.
+3. **Check it**: run `/chronicle-status` in your agent (in Codex: `$chronicle-status`). It checks that your agent can see the rule and that hooks run. On a fresh install it asks which ADR template you want (Nygard, extended or lightweight) and creates `.chronicle.json` with it. Chronicle also works without the file, on its defaults.
 4. **Try it.** Ask your agent for a plan (in Claude Code, switch to plan mode with Shift+Tab):
    > *Plan how this project should handle configuration. Compare environment variables vs. a YAML file. Pick one and explain the trade-offs.*
 

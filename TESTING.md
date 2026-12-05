@@ -14,7 +14,7 @@ Three layers:
 - Reply text: only from documented fields, or for Copilot (and Claude Code versions without `last_assistant_message`) from the main agent's own assistant entries in the transcript (request copies, subagent, empty and tool entries are ignored).
 - Plans: pending on `PreToolUse(ExitPlanMode)`, promotion on approval and on the first project edit after a rejected dialog, edits outside the project don't promote, the latest plan revision is archived, no double promotion, `SessionStart` reminder for an unimplemented plan (named, shown to the user in Claude Code, only once); with `capture.planAccept: false` no pending plan and no reminder.
 - Per agent: Codex (`apply_patch` ADR detection, null reply), Gemini (`prompt_response`, `plan_filename` relative to the project or `GEMINI_PLANS_DIR`, `AfterTool` promotion, never `deny`), Cursor (`afterAgentResponse` → `stop`, aborted turns), Copilot (camelCase payloads, transcript parsing).
-- `chronicle-adr`: numbering with gaps, duplicate refusal, supersede, `--plan` link relative to the ADR, index, config deep-merge over defaults, guard in warn and block mode, `plans` / `plans done` (archive, clear, no further reminder, unsafe ids rejected, `archivePlans: false`).
+- `chronicle` script: numbering with gaps, duplicate refusal, supersede, `--plan` link relative to the ADR, index, config deep-merge over defaults, guard in warn and block mode, `plans` / `plans done` (archive, clear, no further reminder, unsafe ids rejected, `archivePlans: false`).
 
 `make lint` runs shellcheck over all scripts. `make check-sync` fails if a hook package's bundled engine drifted from `packages/engine/`. Run `make sync` after editing the engine.
 

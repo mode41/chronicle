@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-05
+
 ### Changed
 - The `chronicle-adr` script is now called `chronicle`, because it does more than ADRs: `chronicle init`, `chronicle guard install`, `chronicle plans`. It stays in the `chronicle-adr` skill's folder (`.claude/skills/chronicle-adr/scripts/chronicle`), and the skill keeps its name. If you installed the git guard, run `chronicle guard install` again.
 - `chronicle init` writes only the settings you pass, so later changes to Chronicle's defaults still apply. A file written by an earlier `init` keeps its copied values; delete the keys you didn't change to follow the defaults again.
@@ -41,6 +43,7 @@ First public release. Claude Code is supported and verified end to end; Codex, G
 - Three ADR templates: `adr-nygard` (default), `adr-extended`, `adr-lightweight`.
 - Unit tests (`make test`) and an APM install test (`make test-apm`).
 
-[Unreleased]: https://github.com/mode41/chronicle/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/mode41/chronicle/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/mode41/chronicle/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/mode41/chronicle/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/mode41/chronicle/releases/tag/v0.3.0

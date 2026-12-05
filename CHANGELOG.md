@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-05
+
 ### Changed
 - `apm install mode41/chronicle` now installs the hooks for every agent you target. Codex, Gemini CLI, Cursor and GitHub Copilot stay in preview until they are verified with a live agent. If you installed `packages/core` and a hook package separately, uninstall both and install `mode41/chronicle --target <agents>`.
 
@@ -32,5 +34,6 @@ First public release. Claude Code is supported and verified end to end; Codex, G
 - Three ADR templates: `adr-nygard` (default), `adr-extended`, `adr-lightweight`.
 - Unit tests (`make test`) and an APM install test (`make test-apm`).
 
-[Unreleased]: https://github.com/mode41/chronicle/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/mode41/chronicle/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/mode41/chronicle/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/mode41/chronicle/releases/tag/v0.3.0

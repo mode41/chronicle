@@ -1,5 +1,5 @@
 name: chronicle-hooks-claude
-version: 0.3.0
+version: 0.4.0
 description: Chronicle hook wiring for Claude Code
 license: MIT
 targets: [claude]

@@ -25,13 +25,17 @@
 
 Chronicle ships a short rule: "record each settled design decision in the same turn; when implementing an approved plan, record its decisions first". It is how decisions get recorded without you asking, on every agent. Codex and OpenCode only read it from `AGENTS.md`, and Gemini CLI reads it through `GEMINI.md`. Without this step these agents don't know about Chronicle unless you run `/log-decision` or `/chronicle-review`.
 
-`apm install` never writes to `AGENTS.md`. `apm compile` does, and how depends on whether you already have one.
-
-**You have no `AGENTS.md`.** Run:
+`apm install` never writes to `AGENTS.md`. `apm compile` does, if you name the agents that read it:
 
 ```bash
-apm compile
+apm compile --target codex          # or gemini, opencode; several: --target codex,gemini
 ```
+
+Name them even if `apm.yml` already lists them. A plain `apm compile` compiles for the targets in `apm.yml`. If Claude Code is among them, APM leaves the rule out of `AGENTS.md`, because `.claude/rules/` already delivers it to Claude Code (`Instructions already in .claude/rules/ -- omitting them from AGENTS.md`). In a Claude Code-only project it writes no `AGENTS.md` at all, and none is needed.
+
+What `apm compile` does with the file depends on whether you already have one.
+
+**You have no `AGENTS.md`.** The command above creates it.
 
 APM creates `AGENTS.md` and owns all of it. Each later `apm compile` regenerates the whole file and **overwrites anything you wrote in it**. If you want to keep your own instructions in `AGENTS.md`, set it up as in the next case instead.
 
@@ -48,15 +52,15 @@ APM creates `AGENTS.md` and owns all of it. Each later `apm compile` regenerates
    <!-- apm:start -->
    <!-- apm:end -->
    ```
-3. Run `apm compile`. APM fills in the text between the markers and leaves everything else in the file alone.
+3. Run `apm compile --target codex` (or your agents, as above). APM fills in the text between the markers and leaves everything else in the file alone.
 
 If you do step 1 without step 2, `apm compile` stops with `Managed-section markers not found in the target file`. You can choose other markers with `start_marker` / `end_marker` next to `mode`. Commit `apm.yml` and `AGENTS.md` so your team gets the same setup.
 
-**When to compile again.** After `apm update` (the rule may change), and after installing or removing other APM packages that ship instructions.
+**When to compile again.** With the same `--target`, after `apm update` (the rule may change), and after installing or removing other APM packages that ship instructions.
 
 **Uninstalling.** `apm uninstall` doesn't change `AGENTS.md`, and a later `apm compile` with nothing to compile writes nothing. Delete Chronicle's text yourself: the "Architectural decisions (Chronicle)" section between the markers, or the whole file if APM generated it.
 
-**Gemini CLI** reads `GEMINI.md`. Compile `AGENTS.md` as above. If you have no `GEMINI.md`, `apm compile` writes one that imports `AGENTS.md`. If you have your own, add the line `@./AGENTS.md` to it.
+**Gemini CLI** reads `GEMINI.md`. Compile `AGENTS.md` as above. If you have no `GEMINI.md`, `apm compile --target gemini` writes one that imports `AGENTS.md`. If you have your own, add the line `@./AGENTS.md` to it.
 
 **Claude Code, Cursor and Copilot** need no setup: they get the rule at install, in `.claude/rules/chronicle.md`, `.cursor/rules/chronicle.mdc` and `.github/instructions/chronicle.instructions.md`.
 

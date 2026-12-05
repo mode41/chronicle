@@ -72,13 +72,13 @@ has  "/log-decision prompt"      .github/prompts/log-decision.prompt.md
 echo "== AGENTS.md rule (documented in docs/getting-started.md)"
 printf '# Team notes\n\nKeep me.\n' > "$P/AGENTS.md"
 # shellcheck disable=SC2086
-(cd "$P" && $APM compile >"$TMP/compile1.log" 2>&1)
+(cd "$P" && $APM compile --target codex,gemini >"$TMP/compile1.log" 2>&1)
 grep -q 'Keep me.' "$P/AGENTS.md" && ! grep -q 'Chronicle' "$P/AGENTS.md" \
   && ok "hand-written AGENTS.md left alone by default" || fail "hand-written AGENTS.md left alone by default"
 printf '\ncompilation:\n  agents_md:\n    mode: managed_section\n' >> "$P/apm.yml"
 printf '\n<!-- apm:start -->\n<!-- apm:end -->\n\nFooter.\n' >> "$P/AGENTS.md"
 # shellcheck disable=SC2086
-(cd "$P" && $APM compile >"$TMP/compile2.log" 2>&1) && ok "apm compile (managed section)" || { fail "apm compile (managed section)"; cat "$TMP/compile2.log"; }
+(cd "$P" && $APM compile --target codex,gemini >"$TMP/compile2.log" 2>&1) && ok "apm compile (managed section)" || { fail "apm compile (managed section)"; cat "$TMP/compile2.log"; }
 grep -q 'Keep me.' "$P/AGENTS.md" && grep -q 'Footer.' "$P/AGENTS.md" && ok "own text kept" || fail "own text kept"
 sed -n '/apm:start/,/apm:end/p' "$P/AGENTS.md" | grep -q 'Architectural decisions (Chronicle)' \
   && ok "rule written between markers" || fail "rule written between markers"

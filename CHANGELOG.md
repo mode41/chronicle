@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Getting started: the `AGENTS.md` setup now says `apm compile --target codex` (or `gemini`, `opencode`). A plain `apm compile` compiles for the targets in `apm.yml`, and when Claude Code is among them, APM leaves the rule out of `AGENTS.md`.
+
 ## [0.4.0] - 2026-12-05
 
 ### Changed

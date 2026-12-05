@@ -9,9 +9,9 @@
 
 Chronicle is an open-source agent package built with [APM](https://github.com/microsoft/apm). It works with Claude Code, Codex, Gemini CLI, Cursor, GitHub Copilot and OpenCode: Claude Code is verified end to end, the others are in [preview](#supported-agents).
 
-![A Claude Code session: the user answers "pick sqlite", Chronicle's decision-logger agent records the decision in the background as ADR 0002 and notes that ADR 0001, about the cache backend, is unaffected](media/example.png)
+https://github.com/user-attachments/assets/12410edf-82b8-4fb2-8d21-80f19516ee56
 
-*Figure: Using Chronicle in Claude Code, the agent records a decision automatically and relates it to an earlier ADR.*
+*Video: Chronicle in action in Claude Code.*
 
 ## Install
 

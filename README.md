@@ -27,7 +27,7 @@ No APM yet? Install it once with `pipx install apm-cli` or `uv tool install apm-
 
 ## Quickstart in 3 steps
 
-**1. Install** with the command above. Your agent picks Chronicle up in the next session. For Codex, Gemini CLI and OpenCode, also add Chronicle's rule to `AGENTS.md` once ([how](docs/getting-started.md#add-the-chronicle-rule-to-agentsmd-codex-gemini-cli-opencode)); the other agents get it automatically.
+**1. Install** with the command above. Your agent picks Chronicle up in the next session. Claude Code, Cursor and Copilot need nothing more, no `apm compile`. For Codex, Gemini CLI and OpenCode, also add Chronicle's rule to `AGENTS.md` once ([how](docs/getting-started.md#add-the-chronicle-rule-to-agentsmd-codex-gemini-cli-opencode)).
 
 **2. Check the setup.** Run `/chronicle-status` (in Codex: `$chronicle-status`). It shows the configuration, confirms the agent can see Chronicle's rule and offers to create `.chronicle.json`.
 

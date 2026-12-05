@@ -6,7 +6,7 @@
    apm install mode41/chronicle
    ```
    APM detects your agent from the files it keeps in your project, such as `.claude/`, `.cursor/`, `.codex/` or `GEMINI.md`. If it finds none or several, name them: `--target claude`, `codex`, `gemini`, `cursor`, `copilot` or `opencode`, or several at once: `--target claude,codex`. Commit `apm.yml` and `apm.lock.yaml` so your team gets the same setup with a plain `apm install`. What "preview" means: [below](#what-to-expect-in-your-agent).
-   For Codex, Gemini CLI and OpenCode, also [add the rule to `AGENTS.md`](#add-the-chronicle-rule-to-agentsmd-codex-gemini-cli-opencode) once; the other agents get it automatically.
+   **Claude Code, Cursor and Copilot:** that's it, no `apm compile` needed. **Codex, Gemini CLI and OpenCode:** also [add the rule to `AGENTS.md`](#add-the-chronicle-rule-to-agentsmd-codex-gemini-cli-opencode) once.
 3. **Check it**: run `/chronicle-status` in your agent (in Codex: `$chronicle-status`). It shows the config, confirms the agent can see the rule and offers to create `.chronicle.json` with the template you prefer.
 4. **Try it.** Ask your agent for a plan (in Claude Code, switch to plan mode with Shift+Tab):
    > *Plan how this project should handle configuration. Compare environment variables vs. a YAML file. Pick one and explain the trade-offs.*
@@ -22,6 +22,8 @@
 **Codex, Gemini CLI, Cursor, GitHub Copilot and OpenCode are in preview.** Chronicle installs its full support for them, including hooks where the agent has them, but it hasn't been verified with a live agent yet. Please try it and tell us how it went: [report a test](https://github.com/mode41/chronicle/issues/new?template=agent-test-report.md). How to test: [Testing a preview agent](harnesses.md#testing-a-preview-agent). Details per agent: [agent support](harnesses.md).
 
 ## Add the Chronicle rule to AGENTS.md (Codex, Gemini CLI, OpenCode)
+
+Only for Codex, Gemini CLI and OpenCode. Claude Code, Cursor and Copilot get the rule at install; skip this section.
 
 Chronicle ships a short rule: "record each settled design decision in the same turn; when implementing an approved plan, record its decisions first". It is how decisions get recorded without you asking, on every agent. Codex and OpenCode only read it from `AGENTS.md`, and Gemini CLI reads it through `GEMINI.md`. Without this step these agents don't know about Chronicle unless you run `/log-decision` or `/chronicle-review`.
 

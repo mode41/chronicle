@@ -1,5 +1,5 @@
 <div align="center">
-  <img src=".github/logo.png" width="180" alt="Chronicle Logo">
+  <img src=".github/logo.png" width="300" alt="Chronicle Logo">
 </div>
 
 # Chronicle

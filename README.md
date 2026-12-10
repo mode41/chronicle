@@ -1,3 +1,7 @@
+<div align="center">
+  <img src=".github/logo.png" width="180" alt="Chronicle Logo">
+</div>
+
 # Chronicle
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)

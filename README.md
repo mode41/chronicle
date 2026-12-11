@@ -17,6 +17,10 @@ https://github.com/user-attachments/assets/12410edf-82b8-4fb2-8d21-80f19516ee56
 
 *Video: Chronicle in action in Claude Code.*
 
+## Prerequisites
+
+Chronicle requires [APM](https://github.com/microsoft/apm) and jq
+
 ## Install
 
 From the root of your project:

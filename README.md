@@ -1,3 +1,7 @@
+<div align="center">
+  <img src=".github/logo.png" width="300" alt="Chronicle Logo">
+</div>
+
 # Chronicle
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -12,6 +16,10 @@ Chronicle is an open-source agent package built with [APM](https://github.com/mi
 https://github.com/user-attachments/assets/12410edf-82b8-4fb2-8d21-80f19516ee56
 
 *Video: Chronicle in action in Claude Code.*
+
+## Prerequisites
+
+Chronicle requires [APM](https://github.com/microsoft/apm) and jq
 
 ## Install
 

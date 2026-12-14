@@ -37,4 +37,4 @@ Everything Chronicle does is logged to `.chronicle/log.jsonl`. `/chronicle-statu
 
 ## Bookkeeping
 
-`chronicle new --title … --status …` allocates the next 4-digit number, slugifies the title, refuses duplicates, fills the template and prints the path. `supersede N --by M` is the only edit ever made to an existing ADR. `index` regenerates `docs/decisions/README.md`. `guard` checks commits for decision-heavy changes without an ADR.
+`chronicle new --title … --status …` allocates the next 4-digit number, slugifies the title, refuses duplicates, fills the template and prints the path. `supersede N --by M` and `sign-off N` are the only edits ever made to an existing ADR. `index` regenerates `docs/decisions/README.md`. `guard` checks commits for decision-heavy changes without an ADR, and for new ADRs the agent decided that nobody has signed off.

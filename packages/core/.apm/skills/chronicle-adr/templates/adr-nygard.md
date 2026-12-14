@@ -2,6 +2,8 @@
 
 Date: {ISO date}
 
+Decided by: {decided by} · Signed off: {signed off}
+
 ## Status
 
 {Proposed | Accepted | Deprecated | Superseded by ADR-XXXX}

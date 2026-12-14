@@ -28,7 +28,7 @@ The source of truth is `packages/engine/chronicle-hook` (the hook engine) and `p
 |---|---|---|
 | Hook engine `chronicle-hook` | `.claude/hooks/…/scripts/`, `.codex/hooks/…`, etc. (one copy per agent) | Reacts to the agent's hook events: plan capture, ADR write tracking and the optional audit. Never writes ADR prose itself and never blocks a turn. |
 | Judge prompt `judge-prompt.md` | next to the engine | Instructions for the small model used in audit mode. |
-| `chronicle` script | inside the `chronicle-adr` skill folder | Numbering, file names, templates, status changes, index, git guard. Deterministic. |
+| `chronicle` script | inside the `chronicle-adr` skill folder | Numbering, file names, templates, status changes, sign-offs, index, git guard. Deterministic. |
 | `chronicle-adr` skill | `.claude/skills/`, `.agents/skills/` | Procedure and quality bar for writing an ADR. |
 | `decision-logger` subagent | the agent's agents folder | Runs the skill in its own context so ADR writing doesn't fill up the main conversation. |
 | `log-decision`, `chronicle-review`, `chronicle-status` | skills, plus commands or prompts where the agent supports them | Manual capture, sweep and diagnostics. |
@@ -130,7 +130,7 @@ The rule's full text is in `packages/core/.apm/instructions/chronicle.instructio
 |---|---|---|
 | Plan capture (section 4) | a plan is approved or implemented | Claude Code, Gemini CLI, Copilot CLI |
 | `/chronicle-review` | you run it, usually at the end of a session | every agent |
-| `chronicle guard` | at commit or in CI: dependency manifests, Dockerfiles, IaC or CI config changed without a new ADR | no agent needed |
+| `chronicle guard` | at commit or in CI: dependency manifests, Dockerfiles, IaC or CI config changed without a new ADR, or a new ADR the agent decided that nobody signed off | no agent needed |
 | Audit mode (section 6) | after every turn, if switched on; logs only | every agent with hooks |
 
 ## 6. Audit mode and the judge
@@ -198,16 +198,17 @@ The agent (usually the `decision-logger` subagent) follows the `chronicle-adr` s
 
 1. Split the input into distinct decisions. One ADR per decision. Task steps with no choice are left out.
 2. Run `chronicle list`. Same subject and same choice → skip it. Same subject with a different choice → the new ADR supersedes the old one, and the user is told.
-3. Status: Accepted if approved or being implemented, Proposed otherwise, or whatever status Chronicle's message gave.
-4. `chronicle new --title "<noun phrase>" --status <S> [--supersedes N] [--plan <archive>]`:
+3. Status: Accepted if approved or being implemented, Proposed otherwise, or whatever status Chronicle's message gave. Decided by: `user` if you chose or agreed to it, or approved the plan it comes from; `agent` if the agent chose it on its own (the default).
+4. `chronicle new --title "<noun phrase>" --status <S> --decided-by <user|agent> [--supersedes N] [--plan <archive>]`:
    - takes the next 4-digit number (highest existing number + 1, gaps are kept);
    - turns the title into a slug and **refuses** if an ADR with that slug already exists;
-   - fills in number, title, date, status and an id (extended template);
+   - fills in number, title, date, status, an id (extended template), who decided and the sign-off: `--decided-by user` writes your git `user.name` (or `user`) and signs it off with today's date; `agent` writes `Signed off: no`;
    - prints the path;
    - records the time in `.chronicle/state/last-adr`, which audit mode reads.
 5. The agent fills in Context, Decision, Consequences and, where the template has them, Alternatives / Rationale, using only what is in the conversation. If the reason is missing, it asks you one question instead of making one up.
-6. When superseding, `chronicle supersede N --by M` changes the old ADR's Status line. It's the only change ever made to an existing ADR.
-7. `chronicle index` regenerates `<decisionsDir>/README.md`.
+6. When superseding, `chronicle supersede N --by M` changes the old ADR's Status line.
+7. When you have reviewed a decision the agent made, `chronicle sign-off N` sets its sign-off to your git `user.name` and the date. The agent runs it only when you ask and name the ADRs. Superseding and signing off are the only changes ever made to an existing ADR.
+8. `chronicle index` regenerates `<decisionsDir>/README.md`, with a Signed off column.
 
 Chronicle also notices ADRs that an agent writes without the script. Any edit to `<decisionsDir>/NNNN-*.md` counts as an ADR written.
 

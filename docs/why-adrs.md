@@ -59,6 +59,17 @@ A decision that is no longer recommended but may still be in use
 ### Superseded by ADR-XXXX
 A decision that has been replaced by a newer one
 
+## Status vs. sign-off
+
+Status says where a decision is in its life, not whether a person weighed it. A coding agent often decides on its own while implementing, such as picking a library or a pattern. Its ADR becomes Accepted because the code now does it, but nobody may have looked at the trade-off.
+
+Chronicle therefore records two more things next to the status:
+
+- **Decided by**: your git `user.name` when you chose or agreed to the decision (or approved the plan it comes from), `agent` when the agent chose it on its own.
+- **Signed off**: `no` for the agent's own decisions until a person reviews them and runs `chronicle sign-off N`; your name and the date once someone has. Your own decisions count as signed off from the start.
+
+A later agent or teammate can then tell an implemented agent choice (`Accepted`, `Signed off: no`) from one a person has consciously signed off.
+
 ## ADRs in Practice
 
 ADRs are most effective when they are:

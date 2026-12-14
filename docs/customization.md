@@ -64,12 +64,12 @@ Changing `decisionsDir` only affects what happens next. Existing ADRs stay where
 
 ## Templates
 
-The template applies to ADRs created from then on. Chronicle fills these placeholders: `{number}`, `{title}`, `{ISO date}`, `{uuid}` and the status placeholder `{Proposed | Accepted | Deprecated | Superseded by ADR-XXXX}`. A custom template can also contain these frontmatter lines, which Chronicle fills when they apply:
+The template applies to ADRs created from then on. Chronicle fills these placeholders: `{number}`, `{title}`, `{ISO date}`, `{uuid}`, `{decided by}`, `{signed off}` and the status placeholder `{Proposed | Accepted | Deprecated | Superseded by ADR-XXXX}`. A custom template can also contain these frontmatter lines, which Chronicle fills when they apply:
 
 - `supersedes:` gets `ADR-NNNN` when the new ADR replaces an older one.
 - `links: []` gets the archived plan's path. Templates without it, such as `adr-nygard`, get a "Source plan:" line at the end instead.
 
-For the index and `chronicle list` to show a status and date, keep a `status:` frontmatter line or a `## Status` section, a `Date:` or `date:` line, and the title as the first `# ` heading.
+For the index and `chronicle list` to show a status and date, keep a `status:` frontmatter line or a `## Status` section, a `Date:` or `date:` line, and the title as the first `# ` heading. For the sign-off, keep a `Signed off: {signed off}` text or `signed-off: {signed off}` frontmatter line; without one, `chronicle sign-off` adds it below the date line.
 
 ## Changing the ADR prose style
 
@@ -83,9 +83,10 @@ Agents call it for you; you need it for the git guard and for checks. It is inst
 |---|---|
 | `config` | Prints the effective configuration (defaults plus `.chronicle.json`). |
 | `init [--template T] [--dir D]` | Writes `.chronicle.json` and creates the decisions folder. |
-| `list` | Number, status and title of every ADR. |
-| `new --title T [--status Proposed\|Accepted] [--supersedes N] [--plan PATH]` | Creates the next ADR from the template and prints its path. Refuses a title whose file name already exists. |
+| `list` | Number, status, title and sign-off of every ADR: `no`, `<name>, <date>`, or `-` for an ADR without the field. |
+| `new --title T [--status Proposed\|Accepted] [--decided-by user\|agent] [--supersedes N] [--plan PATH]` | Creates the next ADR from the template and prints its path. Refuses a title whose file name already exists. `--decided-by user` writes your git `user.name` and counts as signed off; `agent` (the default) writes `Signed off: no`. |
 | `supersede N --by M` | Sets ADR N's status to "Superseded by ADR-M". |
+| `sign-off N [N...] [--by NAME]` | Records that a person reviewed ADR N: sets its sign-off to `NAME, <date>`. NAME defaults to git `user.name`. Leaves an ADR that is already signed off unchanged. |
 | `index` | Regenerates `<decisionsDir>/README.md`. |
 | `plans` | Plans proposed but not implemented: id, date, title, plan file. |
 | `plans done ID` | Marks a plan as recorded: archives it to `_plans/` (unless `archivePlans` is `false`), prints the archive path for `new --plan`, and ends its reminders. `/log-decision` does this for you. |
@@ -94,7 +95,7 @@ Agents call it for you; you need it for the git guard and for checks. It is inst
 
 ## Git guard
 
-The guard is a safety net that works without any agent. It checks a commit's files against `guard.paths`. If one matches and the commit adds no new ADR, it prints the matching files. Any new ADR in the commit satisfies it, related or not.
+The guard is a safety net that works without any agent. It checks a commit's files against `guard.paths`. If one matches and the commit adds no new ADR, it prints the matching files. Any new ADR in the commit satisfies it, related or not. It also lists new ADRs that the agent decided on its own and nobody has signed off (`Signed off: no`); review them and run `chronicle sign-off N`.
 
 - `guard install` installs it as the git pre-commit hook. If you already have a pre-commit hook, it doesn't touch it and prints the line to add to it instead.
 - `guard --staged` checks the staged files; that's what the hook runs.

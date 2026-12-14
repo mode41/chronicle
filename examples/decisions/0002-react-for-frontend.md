@@ -2,6 +2,8 @@
 
 Date: 2026-04-28
 
+Decided by: agent · Signed off: Sam Rivera, 2026-05-02
+
 ## Status
 
 Accepted

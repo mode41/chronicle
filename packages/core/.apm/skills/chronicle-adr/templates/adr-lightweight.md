@@ -2,6 +2,8 @@
 
 Date: {ISO date} · Status: {Proposed | Accepted | Deprecated | Superseded by ADR-XXXX}
 
+Decided by: {decided by} · Signed off: {signed off}
+
 ## Decision
 
 What is the change we're actually proposing or doing?

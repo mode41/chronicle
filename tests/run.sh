@@ -138,6 +138,7 @@ new_project
 hook claude pre-tool "{\"session_id\":\"pa\",\"tool_name\":\"ExitPlanMode\",\"tool_input\":{\"plan\":\"$PLAN\"}}" >/dev/null
 out="$(hook claude post-tool "{\"session_id\":\"pa\",\"tool_name\":\"ExitPlanMode\",\"tool_response\":{\"plan\":\"$PLAN\"}}")"
 expect "approved plan -> promote immediately" '.hookSpecificOutput.additionalContext | test("approved plan")' "$out"
+expect "plan promotion -> decided by the user" '.hookSpecificOutput.additionalContext | test("--decided-by user")' "$out"
 
 new_project
 printf '# Revised plan\n\nUse NATS.\n' > "$TMP/plan-file.md"
@@ -324,9 +325,64 @@ printf '{}' > "$P/package.json"; git -C "$P" add package.json
 bash "$A" guard --staged 2>/dev/null && ok "guard: warn mode exits 0" || fail "guard: warn mode exits 0" "non-zero"
 printf '{"guard":{"mode":"block"}}' > "$P/.chronicle.json"
 bash "$A" guard --staged 2>/dev/null && fail "guard: block mode exits non-zero" "zero" || ok "guard: block mode exits non-zero"
+bash "$A" sign-off 8 --by Tester >/dev/null
 git -C "$P" add docs/decisions/0008-redis-for-cache.md
 bash "$A" guard --staged 2>/dev/null && ok "guard: passes when an ADR is added" || fail "guard: passes when an ADR is added" "non-zero"
 unset CHRONICLE_PROJECT_DIR
+
+echo "== chronicle: decided by and sign-off"
+# No global or system git config, so user.name is only what this test sets.
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+new_project; export CHRONICLE_PROJECT_DIR="$P"
+A="$P/.claude/skills/chronicle-adr/scripts/chronicle"
+TODAY="$(date -u +%Y-%m-%d)"
+f1="$(bash "$A" new --title "Agent pick" --status Accepted)"
+grep -q '^Decided by: agent · Signed off: no$' "$f1" && ok "decided: default is agent, not signed off" || fail "decided: default is agent, not signed off" "$(cat "$f1")"
+f2="$(bash "$A" new --title "User pick" --status Accepted --decided-by user)"
+grep -q '^Decided by: user · Signed off: user, ' "$f2" && ok "decided: user without git user.name -> 'user', signed off" || fail "decided: user without git user.name -> 'user', signed off" "$(cat "$f2")"
+git -C "$P" config user.name 'Ada & \Co'
+f3="$(bash "$A" new --title "Named & \\pick" --decided-by user)"
+grep -qF "Decided by: Ada & \Co · Signed off: Ada & \Co, $TODAY" "$f3" && ok "decided: git user.name written literally, signed off today" || fail "decided: git user.name written literally, signed off today" "$(cat "$f3")"
+grep -qF '# 0003. Named & \pick' "$f3" && ok "adr: & and \ in a title written literally" || fail "adr: & and \ in a title written literally" "$(head -1 "$f3")"
+bash "$A" new --title "Bad" --decided-by someone >/dev/null 2>&1 && fail "decided: invalid value refused" "accepted" || ok "decided: invalid value refused"
+printf '{"template":"adr-extended"}' > "$P/.chronicle.json"
+f4="$(bash "$A" new --title "Extended pick")"
+grep -q '^decided-by: agent$' "$f4" && grep -q '^signed-off: no$' "$f4" && ok "decided: extended template frontmatter" || fail "decided: extended template frontmatter" "$(head -8 "$f4")"
+printf '{"template":"adr-lightweight"}' > "$P/.chronicle.json"
+f5="$(bash "$A" new --title "Light pick" --status Accepted)"
+grep -q '^Decided by: agent · Signed off: no$' "$f5" && ok "decided: lightweight template" || fail "decided: lightweight template" "$(head -5 "$f5")"
+rm -f "$P/.chronicle.json"
+printf '# 0006. Old\n\nDate: 2025-01-01\n\n## Status\n\nAccepted\n' > "$P/docs/decisions/0006-old.md"
+out="$(bash "$A" list)"
+[ "$(printf '%s\n' "$out" | awk -F'\t' '$1=="0001"{print $2"|"$4}')" = "Accepted|no" ] && ok "list: 4th column is the sign-off" || fail "list: 4th column is the sign-off" "$out"
+[ "$(printf '%s\n' "$out" | awk -F'\t' '$1=="0005"{print $2}')" = "Accepted" ] && ok "list: lightweight status unchanged" || fail "list: lightweight status unchanged" "$out"
+[ "$(printf '%s\n' "$out" | awk -F'\t' '$1=="0006"{print $4}')" = "-" ] && ok "list: older ADR without the field -> -" || fail "list: older ADR without the field -> -" "$out"
+bash "$A" index >/dev/null
+grep -q '| Signed off |' "$P/docs/decisions/README.md" && grep -q '| 0001 .* | no |$' "$P/docs/decisions/README.md" && ok "index: Signed off column" || fail "index: Signed off column" "$(cat "$P/docs/decisions/README.md")"
+# guard: an added, unsigned agent ADR warns; signing it off silences it
+git -C "$P" add "$f1"
+err="$(bash "$A" guard --staged 2>&1)" && printf '%s' "$err" | grep -q 'nobody has signed them off' && ok "guard: unsigned agent ADR warns" || fail "guard: unsigned agent ADR warns" "$err"
+printf '{"guard":{"mode":"block"}}' > "$P/.chronicle.json"
+bash "$A" guard --staged 2>/dev/null && fail "guard: unsigned agent ADR blocks in block mode" "zero" || ok "guard: unsigned agent ADR blocks in block mode"
+bash "$A" sign-off 1 >/dev/null
+grep -qF "Signed off: Ada & \Co, $TODAY" "$f1" && ok "sign-off: git user.name and date" || fail "sign-off: git user.name and date" "$(head -5 "$f1")"
+bash "$A" guard --staged 2>/dev/null && fail "guard: checks the staged version" "zero" || ok "guard: checks the staged version"
+git -C "$P" add "$f1"
+bash "$A" guard --staged 2>/dev/null && ok "guard: signed-off ADR passes" || fail "guard: signed-off ADR passes" "non-zero"
+rm -f "$P/.chronicle.json"
+before="$(cat "$f1")"
+out="$(bash "$A" sign-off 1 --by Other)"
+[ "$(cat "$f1")" = "$before" ] && printf '%s' "$out" | grep -q 'already signed off' && ok "sign-off: already signed off -> unchanged" || fail "sign-off: already signed off -> unchanged" "$out"
+bash "$A" sign-off 4 5 --by 'Bo' >/dev/null
+grep -qF "signed-off: Bo, $TODAY" "$f4" && grep -qF "Signed off: Bo, $TODAY" "$f5" && ok "sign-off: several ADRs, --by, extended + lightweight" || fail "sign-off: several ADRs, --by, extended + lightweight" "$(head -6 "$f4" "$f5")"
+bash "$A" sign-off 6 --by Bo >/dev/null
+[ "$(sed -n 3,5p "$P/docs/decisions/0006-old.md")" = $'Date: 2025-01-01\n\nSigned off: Bo, '"$TODAY" ] && ok "sign-off: older ADR gets the line after its date" || fail "sign-off: older ADR gets the line after its date" "$(cat "$P/docs/decisions/0006-old.md")"
+bash "$A" supersede 1 --by 2 >/dev/null
+grep -q '^Superseded by ADR-0002$' "$f1" && grep -qF "Signed off: Ada & \Co" "$f1" && ok "supersede: keeps the sign-off" || fail "supersede: keeps the sign-off" "$(cat "$f1")"
+bash "$A" sign-off 99 >/dev/null 2>&1 && fail "sign-off: unknown ADR refused" "accepted" || ok "sign-off: unknown ADR refused"
+git -C "$P" config --unset user.name
+bash "$A" sign-off 3 >/dev/null 2>&1 && fail "sign-off: no name -> refused" "accepted" || ok "sign-off: no name -> refused"
+unset CHRONICLE_PROJECT_DIR GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM
 
 echo "== chronicle: init"
 new_project; export CHRONICLE_PROJECT_DIR="$P"

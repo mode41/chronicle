@@ -296,7 +296,7 @@ promote_plan() { # promote_plan <text> <path>  (prints hook output)
   log_event "$(jq -nc --arg a "$rel" '{action:"plan-promoted", archive:$a}')"
   local msg model
   model="$(logger_model)"
-  msg="Chronicle: you are implementing an approved plan${rel:+ (archived at $rel)}. Before continuing, record its decisions: invoke the decision-logger subagent${model:+ (model \"$model\")} (or follow the chronicle-adr skill) and write ONE ADR PER DISTINCT architectural or design decision in the plan, Status: Accepted${rel:+, passing --plan $rel to chronicle new}. Skip pure task steps that involve no choice between alternatives. Then continue with the implementation."
+  msg="Chronicle: you are implementing an approved plan${rel:+ (archived at $rel)}. Before continuing, record its decisions: invoke the decision-logger subagent${model:+ (model \"$model\")} (or follow the chronicle-adr skill) and write ONE ADR PER DISTINCT architectural or design decision in the plan, Status: Accepted, --decided-by user (the user approved the plan)${rel:+, passing --plan $rel to chronicle new}. Skip pure task steps that involve no choice between alternatives. Then continue with the implementation."
   emit_context post-tool "$msg"
 }
 

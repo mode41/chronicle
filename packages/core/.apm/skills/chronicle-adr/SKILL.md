@@ -5,7 +5,7 @@ description: Record architectural or design decisions as ADR markdown files in t
 
 # Chronicle: record a decision as an ADR
 
-You write the prose; the bundled script owns numbering, file names, templates and status changes. Never number or name ADR files yourself.
+You write the prose; the bundled script owns numbering, file names, templates, status changes and sign-offs. Never number or name ADR files yourself.
 
 The script lives in this skill's folder: `scripts/chronicle` (for example `.claude/skills/chronicle-adr/scripts/chronicle` or `.agents/skills/chronicle-adr/scripts/chronicle`). Run it with `bash <path> <command>` from the repository root.
 
@@ -15,8 +15,10 @@ The script lives in this skill's folder: `scripts/chronicle` (for example `.clau
 2. **Check for overlap.** Run `chronicle list`. If an existing ADR covers the same subject:
    - same choice → skip it, it is already recorded;
    - different choice → the new ADR supersedes the old one (step 4 uses `--supersedes N`); tell the user.
-3. **Choose the status.** `Accepted` when the plan was approved or the user agreed / it is being implemented; otherwise `Proposed`. Follow the status a Chronicle hook message gives you.
-4. **Create the file.** `chronicle new --title "<noun phrase>" --status <Accepted|Proposed> [--supersedes N] [--plan <archived plan path>]`. It prints the new file's path and fills in number, date and status. Pass `--plan` only with the path `chronicle plans done` printed; never the agent's own plan file (e.g. under `~/.claude/plans/`), which nobody else can open.
+3. **Choose the status and who decided.**
+   - Status: `Accepted` when the plan was approved or the user agreed / it is being implemented; otherwise `Proposed`. Follow the status a Chronicle hook message gives you.
+   - Decided by: `user` when the user chose it, agreed to it, or approved or green-lit the plan it comes from; `agent` when you chose it without the user weighing in on it, even if it is now implemented and `Accepted`. If unsure, `agent`. A decision by `user` counts as signed off by them (their git `user.name`); one by `agent` gets `Signed off: no` until a person reviews it.
+4. **Create the file.** `chronicle new --title "<noun phrase>" --status <Accepted|Proposed> --decided-by <user|agent> [--supersedes N] [--plan <archived plan path>]`. It prints the new file's path and fills in number, date and status. Pass `--plan` only with the path `chronicle plans done` printed; never the agent's own plan file (e.g. under `~/.claude/plans/`), which nobody else can open.
 5. **Fill in the sections** of the created file with Edit/Write. Keep every heading the template created. Replace each placeholder question with real content:
    - **Context**: the forces and constraints that made a decision necessary, taken from the conversation.
    - **Decision**: what was chosen, concretely (names, versions, scope).
@@ -33,6 +35,7 @@ The script lives in this skill's folder: `scripts/chronicle` (for example `.clau
 - Never invent context, numbers or alternatives that are not in your input. If something essential is missing (usually the reason), ask the user one focused question instead of guessing.
 - Never combine several decisions into one ADR.
 - Never edit an existing ADR's content; supersede it instead.
+- Never sign off a decision on your own. Run `chronicle sign-off N [N...]` only when the user asks for it in this turn and names the ADRs; it records their git `user.name`. Besides `supersede`, it is the only allowed change to an existing ADR.
 
 ## First run
 

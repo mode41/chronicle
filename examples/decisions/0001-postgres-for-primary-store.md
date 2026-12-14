@@ -2,6 +2,8 @@
 
 Date: 2026-04-27
 
+Decided by: Sam Rivera · Signed off: Sam Rivera, 2026-04-27
+
 ## Status
 
 Accepted

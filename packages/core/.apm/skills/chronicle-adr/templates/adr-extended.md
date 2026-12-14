@@ -2,6 +2,8 @@
 id: {uuid}
 status: {Proposed | Accepted | Deprecated | Superseded by ADR-XXXX}
 date: {ISO date}
+decided-by: {decided by}
+signed-off: {signed off}
 supersedes: 
 links: []
 tags: []

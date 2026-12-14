@@ -2,6 +2,8 @@
 
 Date: 2026-04-29
 
+Decided by: agent · Signed off: no
+
 ## Status
 
 Accepted

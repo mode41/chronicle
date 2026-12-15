@@ -28,7 +28,7 @@ Why not a hook? A hook at the end of the turn runs after the agent has already a
 What slips through is caught by:
 
 - `/chronicle-review`: the agent goes through the conversation, lists decisions without an ADR and records the ones you pick. Use it at the end of longer sessions.
-- `chronicle guard`: a git hook or CI step that warns when dependency manifests, Dockerfiles, IaC or CI config change without a new ADR.
+- `chronicle guard`: a git hook or CI step that warns when dependency manifests, Dockerfiles, IaC or CI config change without a new ADR, or when an ADR in the commit is an unsigned agent decision or still has a `TODO: reason not stated`.
 - **Audit mode** (optional, `"judge": {"mode": "audit"}`): at the end of each turn, a small model reads your last message and the agent's reply and logs the decisions it sees and whether an ADR was written. It never messages or blocks the agent, and it records nothing itself, so a session looks the same with and without it. Only `/chronicle-status` shows the result: with audit mode on it adds a list of possible misses. Use it to find out how well the rule works for your agent and your way of working, then turn it off. See [Audit mode](getting-started.md#audit-mode-optional).
 
 The audit judge is your agent's CLI with a small model, run in an empty temp directory with `CHRONICLE_JUDGE=1` and hooks disabled where possible, under a single-judge lock, so its own session can't run Chronicle again. It reads only text from documented hook fields (your prompt, the agent's reply), not the transcript.

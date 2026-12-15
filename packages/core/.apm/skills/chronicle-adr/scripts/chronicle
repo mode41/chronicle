@@ -300,18 +300,27 @@ cmd_guard() {
              added="$(git -C "$PROJECT_DIR" diff --name-only --diff-filter=A "$range")" ;;
     *) die "usage: guard [--staged | --range A..B | install]" ;;
   esac
-  local ddir rel_ddir new_adrs; ddir="$(cfg '.decisionsDir')"; rel_ddir="${ddir%/}"
-  new_adrs="$(printf '%s\n' "$added" | grep -E "^${rel_ddir}/[0-9]+-[^/]+\.md$" || true)"
-  local f p rev unsigned="" unsigned_nums="" hits=""
-  # New ADRs the agent decided on its own that nobody has signed off yet.
+  local ddir rel_ddir adr_re new_adrs touched_adrs; ddir="$(cfg '.decisionsDir')"; rel_ddir="${ddir%/}"
+  adr_re="^${rel_ddir}/[0-9]+-[^/]+\.md$"
+  new_adrs="$(printf '%s\n' "$added" | grep -E "$adr_re" || true)"
+  touched_adrs="$(printf '%s\n' "$changed" | grep -E "$adr_re" || true)"
+  local f p rev tmp unsigned="" unsigned_nums="" todos="" hits=""
+  # ADRs added or changed in the commit, as committed (staged, or at the end of
+  # the range): the agent's own decisions nobody has signed off, and reasons
+  # still marked TODO. A superseded ADR is skipped: it was just replaced.
   rev=":"; [ -n "$range" ] && rev="${range##*..}" && rev="${rev:-HEAD}:"
+  tmp="$(mktemp)"
   while IFS= read -r f; do
     [ -n "$f" ] || continue
-    if [ "$(git -C "$PROJECT_DIR" show "$rev$f" 2>/dev/null | adr_signoff -)" = "no" ]; then
+    git -C "$PROJECT_DIR" show "$rev$f" > "$tmp" 2>/dev/null || continue
+    case "$(adr_status "$tmp")" in Superseded*) continue ;; esac
+    if [ "$(adr_signoff "$tmp")" = "no" ]; then
       unsigned="$unsigned  $f"$'\n'
       unsigned_nums="$unsigned_nums $(basename "$f" | sed -E 's/^0*([0-9]+)-.*/\1/')"
     fi
-  done <<< "$new_adrs"
+    grep -q 'TODO: reason not stated' "$tmp" && todos="$todos  $f"$'\n'
+  done <<< "$touched_adrs"
+  rm -f "$tmp"
   if [ -z "$new_adrs" ]; then
     while IFS= read -r f; do
       [ -n "$f" ] || continue
@@ -321,7 +330,7 @@ cmd_guard() {
       done < <(cfg '.guard.paths[]')
     done <<< "$changed"
   fi
-  [ -z "$hits" ] && [ -z "$unsigned" ] && return 0
+  [ -z "$hits" ] && [ -z "$unsigned" ] && [ -z "$todos" ] && return 0
   # Say first whether the commit goes ahead: in warn mode this is only a reminder.
   {
     if [ "$mode" = "block" ]; then
@@ -340,6 +349,11 @@ cmd_guard() {
       local list="${unsigned_nums# }"
       echo "  Once you have reviewed them, ask your agent to sign off ADR ${list// /, }, or run"
       echo "    bash $(relpath "$PROJECT_DIR" "$SCRIPT_DIR/chronicle") sign-off${unsigned_nums}"
+    fi
+    if [ -n "$todos" ]; then
+      echo "  These ADRs still say \"TODO: reason not stated\":"
+      printf '%s' "$todos" | sed 's/^/  /'
+      echo "  Add the missing reason: ask your agent, or edit the ADR before it is committed."
     fi
     [ "$mode" = "block" ] && echo "  Then commit again, or skip the check once: git commit --no-verify"
   } >&2
@@ -414,7 +428,7 @@ chronicle <command>
   list                           number<TAB>status<TAB>title<TAB>signed off for every ADR
   index                          regenerate <decisionsDir>/README.md
   guard [--staged|--range A..B]  warn/block when decision-heavy files change without an ADR,
-                                 or a new ADR the agent decided has no sign-off
+                                 or an ADR in the commit is the agent's and unsigned, or has a TODO
   guard install                  install guard as a git pre-commit hook
   plans                          id<TAB>date<TAB>title<TAB>path of plans proposed but not implemented
   plans done ID                  mark plan ID as recorded: archive it (unless archivePlans is false),

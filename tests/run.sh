@@ -382,6 +382,37 @@ grep -q '^Superseded by ADR-0002$' "$f1" && grep -qF "Signed off: Ada & \Co" "$f
 bash "$A" sign-off 99 >/dev/null 2>&1 && fail "sign-off: unknown ADR refused" "accepted" || ok "sign-off: unknown ADR refused"
 git -C "$P" config --unset user.name
 bash "$A" sign-off 3 >/dev/null 2>&1 && fail "sign-off: no name -> refused" "accepted" || ok "sign-off: no name -> refused"
+unset CHRONICLE_PROJECT_DIR
+
+echo "== chronicle: guard on changed ADRs and open TODOs"
+new_project; export CHRONICLE_PROJECT_DIR="$P"
+A="$P/.claude/skills/chronicle-adr/scripts/chronicle"
+git -C "$P" config user.name Tester; git -C "$P" config user.email t@example.com
+g1="$(bash "$A" new --title "Signed pick" --decided-by user)"
+g2="$(bash "$A" new --title "Old agent pick")"
+git -C "$P" add -A; git -C "$P" commit -q --no-verify -m base
+# a committed, signed-off ADR set back to "no" (an edit, not an addition)
+sed -i.bak 's/Signed off: Tester, .*/Signed off: no/' "$g1"; rm -f "$g1.bak"; git -C "$P" add "$g1"
+err="$(bash "$A" guard --staged 2>&1)"
+printf '%s' "$err" | grep -q "0001-signed-pick.md" && ok "guard: changed ADR without sign-off warns" || fail "guard: changed ADR without sign-off warns" "$err"
+git -C "$P" reset -q --hard
+# superseding the old unsigned agent ADR changes it, but it is replaced: no nagging
+g3="$(bash "$A" new --title "New pick" --decided-by user --supersedes 2)"
+bash "$A" supersede 2 --by 3 >/dev/null; git -C "$P" add -A
+err="$(bash "$A" guard --staged 2>&1)"
+[ -z "$err" ] && ok "guard: superseded ADR is skipped" || fail "guard: superseded ADR is skipped" "$err"
+git -C "$P" commit -q --no-verify -m supersede
+# a reason still marked TODO
+printf 'TODO: reason not stated\n' >> "$g3"; git -C "$P" add "$g3"
+err="$(bash "$A" guard --staged 2>&1)" && printf '%s' "$err" | grep -q 'TODO: reason not stated' && printf '%s' "$err" | grep -q '0003-new-pick.md' \
+  && ok "guard: open TODO warns" || fail "guard: open TODO warns" "$err"
+printf '{"guard":{"mode":"block"}}' > "$P/.chronicle.json"
+bash "$A" guard --staged 2>/dev/null && fail "guard: open TODO blocks in block mode" "zero" || ok "guard: open TODO blocks in block mode"
+git -C "$P" reset -q --hard
+sed -i.bak 's/Signed off: Tester, .*/Signed off: no/' "$g1"; rm -f "$g1.bak"
+git -C "$P" commit -q --no-verify -am unsign
+bash "$A" guard --range HEAD~1..HEAD 2>/dev/null && fail "guard --range: reads the ADR at the end of the range" "zero" || ok "guard --range: reads the ADR at the end of the range"
+rm -f "$P/.chronicle.json"
 unset CHRONICLE_PROJECT_DIR GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM
 
 echo "== chronicle: init"

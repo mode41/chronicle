@@ -12,8 +12,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `chronicle new --decided-by user|agent`. `user` writes your git `user.name` and counts as signed off; `agent` (the default) writes `Signed off: no`. Decisions from an approved plan count as yours.
   - `chronicle sign-off N [N...] [--by NAME]` records a review. The agent runs it only when you ask and name the ADRs. Along with `supersede`, it is the only change made to an existing ADR.
   - All three templates have the new `{decided by}` and `{signed off}` placeholders. `chronicle list` has a 4th column and the index a "Signed off" column. ADRs written before show `-`.
-  - The git guard also warns about new ADRs the agent decided that nobody has signed off (blocks with `guard.mode: block`).
+  - The git guard also warns about ADRs a commit adds or changes that are agent decisions nobody has signed off (blocks with `guard.mode: block`). Superseded ADRs are skipped.
+- The git guard warns about ADRs in a commit that still contain `TODO: reason not stated`.
 - `/chronicle-status` checks the git guard: it offers to install it when it is missing, and to repair a hook whose script path no longer exists.
+
+### Changed
+- The git guard's message says first whether the commit goes ahead (`warn`) or is blocked (`block`); the `--no-verify` hint appears only when it blocks.
+- With `guard.mode: block`, the new sign-off and TODO checks can stop commits that passed before.
 
 ### Fixed
 - A `&` or `\` in an ADR title is now written literally.

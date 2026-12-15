@@ -105,7 +105,7 @@ Mostly, work as usual. You do not have to do anything you are not already doing 
 - **`/chronicle-status`** checks the setup and recent activity.
 - **Review the ADRs** in your diff like any other file, and commit them with the code they explain. For decisions the agent made on its own, sign off the ones you agree with: ask the agent ("sign off ADR 3"), or run `bash .claude/skills/chronicle-adr/scripts/chronicle sign-off 3` (other agents: `.agents/skills/…`). The index shows what is still unsigned.
 
-**Git guard (optional).** `bash .claude/skills/chronicle-adr/scripts/chronicle guard install` (other agents: `.agents/skills/…`) adds a pre-commit hook that warns when dependency manifests, Dockerfiles, IaC or CI config change without a new ADR, and when a new ADR the agent decided has no sign-off. It works without any agent. Details: [Git guard](docs/customization.md#git-guard).
+**Git guard (optional).** `bash .claude/skills/chronicle-adr/scripts/chronicle guard install` (other agents: `.agents/skills/…`) adds a pre-commit hook that warns when dependency manifests, Dockerfiles, IaC or CI config change without a new ADR, and when an ADR in the commit is an agent decision nobody has signed off or still has a `TODO: reason not stated`. It works without any agent. Details: [Git guard](docs/customization.md#git-guard).
 
 ## What you get
 

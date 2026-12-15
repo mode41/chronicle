@@ -130,7 +130,7 @@ The rule's full text is in `packages/core/.apm/instructions/chronicle.instructio
 |---|---|---|
 | Plan capture (section 4) | a plan is approved or implemented | Claude Code, Gemini CLI, Copilot CLI |
 | `/chronicle-review` | you run it, usually at the end of a session | every agent |
-| `chronicle guard` | at commit or in CI: dependency manifests, Dockerfiles, IaC or CI config changed without a new ADR, or a new ADR the agent decided that nobody signed off | no agent needed |
+| `chronicle guard` | at commit or in CI: dependency manifests, Dockerfiles, IaC or CI config changed without a new ADR, or an ADR in the commit that is an agent decision nobody signed off or has an open `TODO: reason not stated` | no agent needed |
 | Audit mode (section 6) | after every turn, if switched on; logs only | every agent with hooks |
 
 ## 6. Audit mode and the judge

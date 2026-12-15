@@ -423,7 +423,7 @@ new_project; export CHRONICLE_PROJECT_DIR="$P"
 A="$P/.claude/skills/chronicle-adr/scripts/chronicle"
 git -C "$P" config user.name Tester; git -C "$P" config user.email t@example.com
 g1="$(bash "$A" new --title "Signed pick" --decided-by user)"
-g2="$(bash "$A" new --title "Old agent pick")"
+bash "$A" new --title "Old agent pick" >/dev/null   # ADR 2, superseded below
 git -C "$P" add -A; git -C "$P" commit -q --no-verify -m base
 # a committed, signed-off ADR set back to "no" (an edit, not an addition)
 sed -i.bak 's/Signed off: Tester, .*/Signed off: no/' "$g1"; rm -f "$g1.bak"; git -C "$P" add "$g1"

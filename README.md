@@ -37,7 +37,7 @@ No APM yet? Install it once with `pipx install apm-cli` or `uv tool install apm-
 
 **1. Install** with the command above. Your agent picks Chronicle up in the next session. Claude Code, Cursor and Copilot need nothing more, no `apm compile`. For Codex, Gemini CLI and OpenCode, also add Chronicle's rule to `AGENTS.md` once ([how](docs/getting-started.md#add-the-chronicle-rule-to-agentsmd-codex-gemini-cli-opencode)).
 
-**2. Check the setup.** Run `/chronicle-status` (in Codex: `$chronicle-status`). It checks that the agent can see Chronicle's rule, and on a fresh install asks which ADR template you want and creates `.chronicle.json`.
+**2. Check the setup.** Run `/chronicle-status` (in Codex: `$chronicle-status`). It checks that the agent can see Chronicle's rule, and on a fresh install asks which ADR template you want and creates `.chronicle.json`. It also offers to install the optional git guard.
 
 **3. Make a decision.** Tell the agent something like *"let's use Postgres for the primary store"*. In the same turn, an ADR appears in `docs/decisions/`:
 
@@ -65,7 +65,7 @@ Full examples: [`examples/decisions/`](examples/decisions/). Next steps: [Gettin
 - **Decisions are recorded as you or your agent make them.** A short rule tells the agent to record each settled decision in the same turn.
 - **Plans become ADRs.** When you approve a plan, or start implementing one without approving it, chronicle archives the plan and the agent writes one ADR per decision in it.
 - **Manual capture is always there.** `/log-decision` records a decision, and `/chronicle-review` sweeps the conversation for unrecorded ones.
-- **Agent-made decisions are marked.** An ADR records who decided: you (your git `user.name`, signed off at once) or the agent on its own (`Signed off: no` until you review it and run `chronicle sign-off N`). Accepted means implemented; sign-off means a person weighed it.
+- **Agent-made decisions are marked.** An ADR records who decided: you (your git `user.name`, signed off at once) or the agent on its own (`Signed off: no` until you review it and sign it off). Accepted means implemented; sign-off means a person weighed it.
 - **Bookkeeping is deterministic.** A script handles numbering, file names, templates, status changes and the index.
 - **Optional audit mode** measures how many decisions the agent misses: a cheap judge model logs decisions without an ADR, and `/chronicle-status` lists them. See [Audit mode](docs/getting-started.md#audit-mode-optional).
 - **Nothing gets in your way.** Hooks only add context. They never block a turn or make the agent continue.
@@ -103,7 +103,7 @@ Mostly, work as usual. You do not have to do anything you are not already doing 
 - **`/log-decision [what you decided]`** records something by hand.
 - **`/chronicle-review`** finds decisions that slipped through, at the end of a session.
 - **`/chronicle-status`** checks the setup and recent activity.
-- **Review the ADRs** in your diff like any other file, and commit them with the code they explain. For decisions the agent made on its own, sign off the ones you agree with: `chronicle sign-off N`, or ask the agent to sign off ADR N. The index shows what is still unsigned.
+- **Review the ADRs** in your diff like any other file, and commit them with the code they explain. For decisions the agent made on its own, sign off the ones you agree with: ask the agent ("sign off ADR 3"), or run `bash .claude/skills/chronicle-adr/scripts/chronicle sign-off 3` (other agents: `.agents/skills/…`). The index shows what is still unsigned.
 
 **Git guard (optional).** `bash .claude/skills/chronicle-adr/scripts/chronicle guard install` (other agents: `.agents/skills/…`) adds a pre-commit hook that warns when dependency manifests, Dockerfiles, IaC or CI config change without a new ADR, and when a new ADR the agent decided has no sign-off. It works without any agent. Details: [Git guard](docs/customization.md#git-guard).
 

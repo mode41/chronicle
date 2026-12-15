@@ -302,13 +302,14 @@ cmd_guard() {
   esac
   local ddir rel_ddir new_adrs; ddir="$(cfg '.decisionsDir')"; rel_ddir="${ddir%/}"
   new_adrs="$(printf '%s\n' "$added" | grep -E "^${rel_ddir}/[0-9]+-[^/]+\.md$" || true)"
-  local f p rev unsigned="" hits=""
+  local f p rev unsigned="" unsigned_nums="" hits=""
   # New ADRs the agent decided on its own that nobody has signed off yet.
   rev=":"; [ -n "$range" ] && rev="${range##*..}" && rev="${rev:-HEAD}:"
   while IFS= read -r f; do
     [ -n "$f" ] || continue
     if [ "$(git -C "$PROJECT_DIR" show "$rev$f" 2>/dev/null | adr_signoff -)" = "no" ]; then
       unsigned="$unsigned  $f"$'\n'
+      unsigned_nums="$unsigned_nums $(basename "$f" | sed -E 's/^0*([0-9]+)-.*/\1/')"
     fi
   done <<< "$new_adrs"
   if [ -z "$new_adrs" ]; then
@@ -321,17 +322,26 @@ cmd_guard() {
     done <<< "$changed"
   fi
   [ -z "$hits" ] && [ -z "$unsigned" ] && return 0
+  # Say first whether the commit goes ahead: in warn mode this is only a reminder.
   {
+    if [ "$mode" = "block" ]; then
+      echo "chronicle: commit blocked (guard.mode: block)."
+    else
+      echo "chronicle: reminder only, the commit goes ahead."
+    fi
     if [ -n "$hits" ]; then
-      echo "chronicle: these changes often carry an architectural decision, but no ADR was added:"
-      printf '%s' "$hits"
-      echo "  Record it with /log-decision (or skip: git commit --no-verify)."
+      echo "  These changes often carry an architectural decision, but no ADR was added:"
+      printf '%s' "$hits" | sed 's/^/  /'
+      echo "  Record it with /log-decision."
     fi
     if [ -n "$unsigned" ]; then
-      echo "chronicle: the agent made these decisions on its own and nobody has signed them off:"
-      printf '%s' "$unsigned"
-      echo "  Review them, then: chronicle sign-off N (or skip: git commit --no-verify)."
+      echo "  The agent made these decisions on its own and nobody has signed them off:"
+      printf '%s' "$unsigned" | sed 's/^/  /'
+      local list="${unsigned_nums# }"
+      echo "  Once you have reviewed them, ask your agent to sign off ADR ${list// /, }, or run"
+      echo "    bash $(relpath "$PROJECT_DIR" "$SCRIPT_DIR/chronicle") sign-off${unsigned_nums}"
     fi
+    [ "$mode" = "block" ] && echo "  Then commit again, or skip the check once: git commit --no-verify"
   } >&2
   [ "$mode" = "block" ] && return 1
   return 0

@@ -97,7 +97,7 @@ Agents call it for you; you need it for the git guard and for checks. It is inst
 
 The guard is a safety net that works without any agent. It checks a commit's files against `guard.paths`. If one matches and the commit adds no new ADR, it prints the matching files. Any new ADR in the commit satisfies it, related or not. It also lists new ADRs that the agent decided on its own and nobody has signed off (`Signed off: no`); review them and run `chronicle sign-off N`.
 
-- `guard install` installs it as the git pre-commit hook. If you already have a pre-commit hook, it doesn't touch it and prints the line to add to it instead.
+- `guard install` installs it as the git pre-commit hook. `/chronicle-status` offers to run it for you when the guard isn't installed, and to repair a hook whose script path is gone. If you already have a pre-commit hook, it doesn't touch it and prints the line to add to it instead.
 - `guard --staged` checks the staged files; that's what the hook runs.
 - `guard --range origin/main..HEAD` checks a range of commits, for CI.
 - With `guard.mode: warn` (default) it only prints; with `block` the commit fails. `git commit --no-verify` skips it once.

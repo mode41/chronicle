@@ -1,6 +1,6 @@
 ---
 name: chronicle-status
-description: Show whether Chronicle is set up and working in this repository (config, whether the agent can see the rule, hook activity, audit results, pending plans) and help fix problems. Use when the user runs /chronicle-status or asks whether Chronicle is working.
+description: Show whether Chronicle is set up and working in this repository (config, whether the agent can see the rule, hook activity, audit results, pending plans, git guard) and help fix problems. Use when the user runs /chronicle-status or asks whether Chronicle is working.
 disable-model-invocation: true
 ---
 
@@ -26,3 +26,7 @@ Report briefly, in this order:
    - OpenCode (`.opencode/agents/decision-logger.md` exists): run `chronicle agent-config` and report what it did; OpenCode picks the change up when it restarts.
    - Codex: say that Codex can't set a model for one subagent, so `decision-logger` uses the session model there.
 6. **Pending**: run `chronicle plans` (plans proposed but not yet implemented: id, date, title, plan file). Offer `/log-decision` for them. With `capture.planAccept: false` none are kept.
+7. **Git guard**: look for the text `chronicle guard` in the pre-commit hook (`$(git rev-parse --git-path hooks)/pre-commit`). `chronicle` is the script from the chronicle-adr skill, not a command on the user's PATH: whenever you show the user a command, give it in full, e.g. `bash .claude/skills/chronicle-adr/scripts/chronicle guard install`.
+   - Installed: show `guard.mode` (`warn` or `block`). If the script path in the hook no longer exists (Chronicle was moved, renamed or uninstalled), every commit fails: offer `chronicle guard install` to repair it.
+   - Not installed: say in one line what it does (at each commit it warns when dependency manifests, Dockerfiles, IaC or CI config change without a new ADR, and when a new ADR the agent decided has no sign-off; it works without any agent) and offer to install it with `chronicle guard install`. Run it only if the user agrees. If it reports an existing pre-commit hook, show the line it prints for the user to add; never edit their hook yourself.
+   - When you install it, mention that it must be removed (`.git/hooks/pre-commit`, or the guard line) before uninstalling Chronicle, or commits fail.

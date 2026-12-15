@@ -48,7 +48,7 @@ Then tell us how it went with a [test report](https://github.com/mode41/chronicl
 
 **Sweep.** `/chronicle-review` lists decisions in the current conversation that have no ADR and records the ones you pick. It works in every agent, including OpenCode and Copilot in VS Code.
 
-**Git guard.** `chronicle guard install` adds a pre-commit hook that warns (or blocks) when decision-heavy files change without a new ADR. It works with no agent at all.
+**Git guard.** `bash .claude/skills/chronicle-adr/scripts/chronicle guard install` (other agents: `.agents/skills/…`), or `/chronicle-status`, adds a pre-commit hook that warns (or blocks) when decision-heavy files change without a new ADR. It works with no agent at all.
 
 ## Per-agent notes
 

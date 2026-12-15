@@ -361,9 +361,9 @@ bash "$A" index >/dev/null
 grep -q '| Signed off |' "$P/docs/decisions/README.md" && grep -q '| 0001 .* | no |$' "$P/docs/decisions/README.md" && ok "index: Signed off column" || fail "index: Signed off column" "$(cat "$P/docs/decisions/README.md")"
 # guard: an added, unsigned agent ADR warns; signing it off silences it
 git -C "$P" add "$f1"
-err="$(bash "$A" guard --staged 2>&1)" && printf '%s' "$err" | grep -q 'nobody has signed them off' && ok "guard: unsigned agent ADR warns" || fail "guard: unsigned agent ADR warns" "$err"
+err="$(bash "$A" guard --staged 2>&1)" && printf '%s' "$err" | grep -q 'nobody has signed them off' && printf '%s' "$err" | grep -q 'the commit goes ahead' && ok "guard: unsigned agent ADR warns" || fail "guard: unsigned agent ADR warns" "$err"
 printf '{"guard":{"mode":"block"}}' > "$P/.chronicle.json"
-bash "$A" guard --staged 2>/dev/null && fail "guard: unsigned agent ADR blocks in block mode" "zero" || ok "guard: unsigned agent ADR blocks in block mode"
+err="$(bash "$A" guard --staged 2>&1)" && fail "guard: unsigned agent ADR blocks in block mode" "zero" || { printf '%s' "$err" | grep -q 'commit blocked' && ok "guard: unsigned agent ADR blocks in block mode" || fail "guard: unsigned agent ADR blocks in block mode" "$err"; }
 bash "$A" sign-off 1 >/dev/null
 grep -qF "Signed off: Ada & \Co, $TODAY" "$f1" && ok "sign-off: git user.name and date" || fail "sign-off: git user.name and date" "$(head -5 "$f1")"
 bash "$A" guard --staged 2>/dev/null && fail "guard: checks the staged version" "zero" || ok "guard: checks the staged version"

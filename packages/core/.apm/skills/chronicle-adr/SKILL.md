@@ -25,7 +25,7 @@ The script lives in this skill's folder: `scripts/chronicle` (for example `.clau
    - **Consequences**: what becomes easier and what becomes harder.
    - **Alternatives / Why / Rationale** (where the template has them): name each rejected alternative and the reason it lost. If none was discussed, write "None discussed."
    - **Missing reasons:** write `TODO: reason not stated` only for a reason that is really missing (the decision's own, or why a named alternative lost), once, where it belongs. Don't add sections or lines the template lacks just to mark them TODO.
-6. **If superseding**, run `chronicle supersede N --by M`. This is the only allowed change to an existing ADR.
+6. **If superseding**, run `chronicle supersede N --by M`. Besides `sign-off`, this is the only allowed change to an existing ADR.
 7. Run `chronicle index` to refresh the decisions README, then report the new path(s) in one line each.
 
 ## Quality bar

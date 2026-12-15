@@ -66,7 +66,7 @@ Status says where a decision is in its life, not whether a person weighed it. A 
 Chronicle therefore records two more things next to the status:
 
 - **Decided by**: your git `user.name` when you chose or agreed to the decision (or approved the plan it comes from), `agent` when the agent chose it on its own.
-- **Signed off**: `no` for the agent's own decisions until a person reviews them and runs `chronicle sign-off N`; your name and the date once someone has. Your own decisions count as signed off from the start.
+- **Signed off**: `no` for the agent's own decisions until a person reviews them and signs them off (by asking the agent, or with the `sign-off` command of the [`chronicle` script](customization.md#the-chronicle-script)); your name and the date once someone has. Your own decisions count as signed off from the start.
 
 A later agent or teammate can then tell an implemented agent choice (`Accepted`, `Signed off: no`) from one a person has consciously signed off.
 

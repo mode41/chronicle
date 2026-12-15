@@ -22,6 +22,8 @@ jobs:
           for f in apm.yml packages/*/apm.yml; do
             grep -q "^version: $v$" "$f" || { echo "$f is not at version $v"; exit 1; }
           done
+          grep -q "^CHRONICLE_VERSION=\"$v\"$" packages/engine/chronicle-hook \
+            || { echo "packages/engine/chronicle-hook: CHRONICLE_VERSION is not $v"; exit 1; }
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}

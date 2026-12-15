@@ -167,3 +167,5 @@ Please report security issues privately as described in [SECURITY.md](SECURITY.m
 ## About
 
 Chronicle is an open-source project by [mode41](https://mode41.com/?utm_source=github&utm_medium=readme&utm_campaign=chronicle), the team behind [architrace](https://architrace.io/?utm_source=github&utm_medium=readme&utm_campaign=chronicle). Chronicle records decisions locally, in your repository; architrace is where they become governed context across teams (see [Scaling up](docs/scaling-up.md)).
+
+If Chronicle is useful to you, a ⭐ on [GitHub](https://github.com/mode41/chronicle) helps others find it.

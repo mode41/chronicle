@@ -201,6 +201,40 @@ hook claude pre-tool "{\"session_id\":\"mq\",\"tool_name\":\"ExitPlanMode\",\"to
 out="$(hook claude post-tool "{\"session_id\":\"mq\",\"tool_name\":\"ExitPlanMode\",\"tool_response\":{\"plan\":\"$PLAN\"}}")"
 expect "plan promotion without logger.model names no model" '.hookSpecificOutput.additionalContext | test("[(]model ") | not' "$out"
 
+echo "== engine: star suggestion"
+VER="$(sed -n 's/^CHRONICLE_VERSION="\(.*\)"$/\1/p' "$ENGINE")"
+MINOR="${VER%.*}"
+adrs() { mkdir -p "$P/docs/decisions"; for i in $(seq 1 "$1"); do printf '# %s. A\n' "$i" > "$P/docs/decisions/000$i-a$i.md"; done; }
+new_project; adrs 2
+out="$(hook claude session-start '{"session_id":"s0"}')"
+expect "star: fewer than 3 ADRs -> nothing" '. == {}' "$out"
+adrs 3
+out="$(hook claude session-start '{"session_id":"s1"}')"
+expect "star: 3 ADRs -> shown to the user only" '(.systemMessage | test("recorded 3 decisions") and test("github.com/mode41/chronicle")) and (has("hookSpecificOutput") | not)' "$out"
+[ "$(cat "$P/.chronicle/state/star-suggested")" = "$VER" ] && ok "star: version remembered" || fail "star: version remembered" "$(cat "$P/.chronicle/state/star-suggested" 2>&1)"
+expect "star: logged" '.action == "star-suggested"' "$(last_log)"
+out="$(hook claude session-start '{"session_id":"s2"}')"
+expect "star: only once per version" '. == {}' "$out"
+printf '%s.99\n' "$MINOR" > "$P/.chronicle/state/star-suggested"
+out="$(hook claude session-start '{"session_id":"s3"}')"
+expect "star: patch update -> nothing" '. == {}' "$out"
+printf '0.0.1\n' > "$P/.chronicle/state/star-suggested"
+out="$(hook gemini session-start '{"session_id":"s4"}')"
+expect "star: minor update -> shown again, with what's new" ".systemMessage | test(\"updated to $VER\") and test(\"CHANGELOG\")" "$out"
+printf '0.0.1\n' > "$P/.chronicle/state/star-suggested"
+printf '{"logger":{"model":"haiku"}}' > "$P/.chronicle.json"
+out="$(hook claude session-start '{"session_id":"s5"}')"
+expect "star: with the model hint -> hint for the agent, star for the user" "(.systemMessage | test(\"updated to\")) and (.hookSpecificOutput.additionalContext | test(\"haiku\")) and (.hookSpecificOutput.additionalContext | test(\"star\") | not)" "$out"
+printf '0.0.1\n' > "$P/.chronicle/state/star-suggested"
+hook claude pre-tool "{\"session_id\":\"sp\",\"tool_name\":\"ExitPlanMode\",\"tool_input\":{\"plan\":\"$PLAN\"}}" >/dev/null
+out="$(hook claude session-start '{"session_id":"s6"}')"
+expect "star: with a plan reminder -> both visible, agent context without the star" "(.systemMessage | test(\"Cache layer\") and test(\"star\")) and (.hookSpecificOutput.additionalContext | test(\"star\") | not)" "$out"
+for h in cursor copilot codex; do
+  new_project; adrs 3
+  out="$(hook "$h" session-start '{"session_id":"sx","sessionId":"sx"}')"
+  expect "star: $h -> nothing (no user-only channel)" '. == {}' "$out"
+done
+
 echo "== chronicle: plans"
 ADR="$ROOT/packages/core/.apm/skills/chronicle-adr/scripts/chronicle"
 new_project

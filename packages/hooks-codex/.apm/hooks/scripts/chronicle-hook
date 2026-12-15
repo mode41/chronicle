@@ -11,6 +11,8 @@
 set -uo pipefail
 
 ENGINE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# Chronicle's version; the release workflow checks it matches the tag.
+CHRONICLE_VERSION="0.5.0"
 HARNESS=""
 EVENT=""
 while [ $# -gt 0 ]; do
@@ -321,6 +323,26 @@ edited_paths() {
   done
 }
 
+# One line for the user, never for the agent (systemMessage only, so it costs no
+# tokens): once when the project has 3 ADRs, then once per minor update. Only
+# Claude Code and Gemini CLI can show a message to the user alone.
+star_message() {
+  case "$HARNESS" in claude|gemini) ;; *) return 0 ;; esac
+  local file="$STATE_ROOT/star-suggested" seen="" n=0 f
+  [ -f "$file" ] && seen="$(cat "$file" 2>/dev/null)"
+  [ "${seen%.*}" = "${CHRONICLE_VERSION%.*}" ] && return 0
+  local star="If Chronicle is useful to you, a star on GitHub helps others find it: https://github.com/mode41/chronicle"
+  if [ -z "$seen" ]; then
+    for f in "$PROJECT_DIR/$(decisions_dir_rel)"/[0-9]*-*.md; do [ -f "$f" ] && n=$((n + 1)); done
+    [ "$n" -ge 3 ] || return 0
+    printf 'Chronicle has recorded %s decisions in this project. %s' "$n" "$star"
+  else
+    printf 'Chronicle updated to %s. What'"'"'s new: https://github.com/mode41/chronicle/blob/main/CHANGELOG.md. %s' "$CHRONICLE_VERSION" "$star"
+  fi
+  printf '%s\n' "$CHRONICLE_VERSION" > "$file" 2>/dev/null || true
+  log_event "$(jq -nc --arg v "$CHRONICLE_VERSION" '{action:"star-suggested", version:$v}')"
+}
+
 # ================================================================= events
 on_session_start() { # model hint for the decision-logger; remind once about unimplemented plans
   ensure_state || { allow; return; }
@@ -338,8 +360,14 @@ on_session_start() { # model hint for the decision-logger; remind once about uni
       mv "$f" "${d}pending-plan.reminded.json"   # remind once, not in every new session
     done
   fi
+  local star; star="$(star_message)"
   if [ -z "$list" ]; then
-    if [ -n "$hint" ]; then emit_context session-start "$hint"; else allow; fi
+    if [ -n "$star" ] && [ -n "$hint" ]; then
+      jq -n --arg e "$(native_event session-start)" --arg t "$hint" --arg m "$star" \
+        '{systemMessage:$m, hookSpecificOutput:{hookEventName:$e, additionalContext:$t}}'
+    elif [ -n "$star" ]; then jq -n --arg m "$star" '{systemMessage:$m}'
+    elif [ -n "$hint" ]; then emit_context session-start "$hint"
+    else allow; fi
     return
   fi
   log_event '{"action":"plan-reminder"}'
@@ -350,6 +378,8 @@ In your first reply, mention them in one sentence and ask whether the user wants
 ${ctx}"
   local visible="Chronicle: unimplemented plan(s) from an earlier session:
 ${list}Ask the agent to record their decisions (/log-decision) or implement them, or ignore this."
+  [ -n "$star" ] && visible="${visible}
+${star}"
   case "$HARNESS" in
     claude|gemini) jq -n --arg e "$(native_event session-start)" --arg t "$ctx" --arg m "$visible" \
                      '{systemMessage:$m, hookSpecificOutput:{hookEventName:$e, additionalContext:$t}}' ;;

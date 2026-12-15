@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-15
+
 ### Added
 - ADRs record who made a decision and whether a person signed it off. `Accepted` only says a decision is being implemented, even when the agent chose it on its own; a later agent or teammate couldn't tell that apart from a decision someone weighed.
   - `chronicle new --decided-by user|agent`. `user` writes your git `user.name` and counts as signed off; `agent` (the default) writes `Signed off: no`. Decisions from an approved plan count as yours.
@@ -60,7 +62,8 @@ First public release. Claude Code is supported and verified end to end; Codex, G
 - Three ADR templates: `adr-nygard` (default), `adr-extended`, `adr-lightweight`.
 - Unit tests (`make test`) and an APM install test (`make test-apm`).
 
-[Unreleased]: https://github.com/mode41/chronicle/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/mode41/chronicle/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/mode41/chronicle/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/mode41/chronicle/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/mode41/chronicle/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/mode41/chronicle/releases/tag/v0.3.0

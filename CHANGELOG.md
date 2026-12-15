@@ -10,13 +10,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - ADRs record who made a decision and whether a person signed it off. `Accepted` only says a decision is being implemented, even when the agent chose it on its own; a later agent or teammate couldn't tell that apart from a decision someone weighed.
   - `chronicle new --decided-by user|agent`. `user` writes your git `user.name` and counts as signed off; `agent` (the default) writes `Signed off: no`. Decisions from an approved plan count as yours.
-  - `chronicle sign-off N [N...] [--by NAME]` records a review. The agent runs it only when you ask and name the ADRs. Along with `supersede`, it is the only change made to an existing ADR.
+  - `chronicle sign-off N [N...] [--by NAME]` records a review. The agent runs it only when you ask and name the ADRs.
   - All three templates have the new `{decided by}` and `{signed off}` placeholders. `chronicle list` has a 4th column and the index a "Signed off" column. ADRs written before show `-`.
   - The git guard also warns about ADRs a commit adds or changes that are agent decisions nobody has signed off (blocks with `guard.mode: block`). Superseded ADRs are skipped.
 - The git guard warns about ADRs in a commit that still contain `TODO: reason not stated`.
 - `/chronicle-status` checks the git guard: it offers to install it when it is missing, and to repair a hook whose script path no longer exists.
 
 ### Changed
+- Existing ADRs are no longer strictly immutable for the agent: when you give a reason an ADR marks `TODO: reason not stated`, the agent replaces exactly that TODO with it. Changing the decision itself still means a new ADR that supersedes the old one. Superseding and signing off are the only other changes.
 - The git guard's message says first whether the commit goes ahead (`warn`) or is blocked (`block`); the `--no-verify` hint appears only when it blocks.
 - With `guard.mode: block`, the new sign-off and TODO checks can stop commits that passed before.
 

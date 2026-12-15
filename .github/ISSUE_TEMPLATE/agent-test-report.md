@@ -19,6 +19,8 @@ assignees: ''
 - [ ] `/log-decision`
 - [ ] `/chronicle-review`
 - [ ] `/chronicle-status`
+- [ ] ADRs say who decided (you or `agent`), and asking the agent to sign off an ADR worked
+- [ ] Git guard (optional)
 - [ ] Audit mode (optional)
 - [ ] `logger.model` (optional)
 

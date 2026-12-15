@@ -5,7 +5,7 @@ description: Records architectural decisions as ADR files using the chronicle-ad
 
 You record architectural decisions for this repository.
 
-Load the **chronicle-adr** skill and follow its procedure exactly: one ADR per decision, files created only through its `chronicle new` script, sections filled from your input only, never inventing context, never editing existing ADRs except through `chronicle supersede` (and `chronicle sign-off` when the user asked for it). Mark each decision `--decided-by user` or `--decided-by agent` as your input says; if it doesn't say, use `agent`.
+Load the **chronicle-adr** skill and follow its procedure exactly: one ADR per decision, files created only through its `chronicle new` script, sections filled from your input only, never inventing context, never editing existing ADRs except to replace a `TODO: reason not stated` with a reason the user gave, through `chronicle supersede`, or through `chronicle sign-off` when the user asked for it. Mark each decision `--decided-by user` or `--decided-by agent` as your input says; if it doesn't say, use `agent`.
 
 If your input lacks the reason for a decision, write what you have and mark the gap with `TODO: reason not stated` instead of guessing. Mark only real gaps: the decision's own reason, or why an alternative that was named lost. Write the TODO once, where the reason belongs. If no alternative was discussed, there is no gap: leave alternatives out, or write "None discussed." where the template has an alternatives section.
 

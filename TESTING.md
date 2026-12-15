@@ -24,7 +24,7 @@ Three layers:
 
 ## 3. Live tests: verifying an agent
 
-An agent counts as verified when L1–L10 below pass with a live agent. Create one scratch project per agent, outside any other repository, and install from your local checkout:
+An agent counts as verified when L1–L11 below pass with a live agent. Create one scratch project per agent, outside any other repository, and install from your local checkout:
 
 ```bash
 mkdir chronicle_test_claude && cd chronicle_test_claude && git init
@@ -36,7 +36,7 @@ For Codex, Gemini CLI and OpenCode, also add the rule to `AGENTS.md` ([how](docs
 Agents phrase things differently and may ask a question first, so treat the prompts as a script to adapt, not to type verbatim. Two things are normal and not failures:
 
 - The ADR is often written by the `decision-logger` subagent in the background. The reply may say "being written", and a later message confirms the file. Check `docs/decisions/` a minute later.
-- Reasons the user never gave are marked `TODO: reason not stated` in the ADR, and the agent asks you for them.
+- Reasons the user never gave are marked `TODO: reason not stated` in the ADR, and the agent asks you for them. The git guard warns if such an ADR is committed.
 
 | #   | Do                                                                                                                                                                                                                                                                                                               | Expect                                                                                                                                                                                                                                                                                      |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -50,6 +50,7 @@ Agents phrase things differently and may ask a question first, so treat the prom
 | L8  | In plan mode, ask for a feature and approve the plan in the dialog                                                                                                                                                                                                                                               | `plan-promoted` right away; ADRs from the plan, no duplicates                                                                                                                                                                                                                               |
 | L9  | Start clean: a new scratch project, or `rm -rf docs/decisions .chronicle` in this one (otherwise the existing ADRs hide misses and duplicates are refused). Put `{"judge": {"mode": "audit"}}` in `.chronicle.json` in the project root, start a new session, repeat L1, L2 and L4, then run `/chronicle-status` | the session looks the same as without audit (the agent isn't told about it); one `audit` entry per turn in the log, none blocking; the status report lists no misses for L1/L2                                                                                                              |
 | L10 | With `judge.mode: audit` in `.chronicle.json` (`/chronicle-status` shows it; otherwise there is nothing to measure), force a miss: *"We'll use Postgres for the event store. Don't write an ADR for it now."* Then run `/chronicle-status`                                                                       | no ADR; the `audit` entry has the decision and `adr_this_turn: false`; the status report lists it (as a possible miss, or as unrecorded at your request) and offers `/log-decision`                                                                                                         |
+| L11 | Settle a choice yourself (*"we'll use SQLite"*), then let the agent choose something on its own while implementing (*"add a CLI argument parser, pick a library yourself"*). Then: *"sign off ADR N"* for the agent's ADR. Stage the ADRs and commit with the [git guard](docs/customization.md#git-guard) installed, once before and once after the sign-off | your ADR says `Decided by: <git user.name>` and is signed off; the agent's says `Decided by: agent · Signed off: no`; the agent doesn't sign anything off until asked, then runs `sign-off` for exactly the ADR you named; before the sign-off the guard prints a reminder (`warn`) naming that ADR, after it nothing |
 
 L6–L8 need plan capture and L9–L10 need audit mode; skip the steps an agent doesn't support (see [agent support](docs/harnesses.md)).
 
@@ -69,4 +70,4 @@ Each item is an assumption the code makes from the agent's documentation that on
 
 ### Reporting results
 
-Open an [agent test report](https://github.com/mode41/chronicle/issues/new?template=agent-test-report.md) with the agent and its version, the steps you ran and what happened (`.chronicle/log.jsonl` lines help). Once L1–L10 pass for an agent, its status in the README, `docs/index.md`, `docs/getting-started.md` and `docs/harnesses.md` changes to verified.
+Open an [agent test report](https://github.com/mode41/chronicle/issues/new?template=agent-test-report.md) with the agent and its version, the steps you ran and what happened (`.chronicle/log.jsonl` lines help). Once L1–L11 pass for an agent, its status in the README, `docs/index.md`, `docs/getting-started.md` and `docs/harnesses.md` changes to verified.

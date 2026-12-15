@@ -99,7 +99,7 @@ Edits that **don't** promote a plan: files in the decisions directory (including
 1. Re-reads the plan file if there is one, so edits the agent made to the plan after proposing it are included.
 2. Deletes the pending state.
 3. If `archivePlans` is on (the default), writes the plan word for word to `<decisionsDir>/_plans/<UTC timestamp>-<slug of the first line>.md`.
-4. Adds context to the agent. The agent's turn is **not** interrupted. The message asks it to record one ADR per distinct decision in the plan, with Status Accepted, passing `--plan <archive>` so each ADR links back to the plan, and to skip task steps that involve no choice.
+4. Adds context to the agent. The agent's turn is **not** interrupted. The message asks it to record one ADR per distinct decision in the plan, with Status Accepted and `--decided-by user` (you approved the plan, so the ADRs count as signed off by you), passing `--plan <archive>` so each ADR links back to the plan, and to skip task steps that involve no choice.
 5. Logs `plan-promoted` with the archive path.
 
 **Why archive the plan?** Agents keep plans outside the repository (Claude Code under `~/.claude/plans/`): on one machine, unversioned, not shared with the team, and open to later revision or cleanup. Each ADR covers one decision; the plan holds how they fit together: scope, order of steps, the options weighed and how the decisions depend on each other. The archived copy is committed with the ADRs and the code, so reviewers see it in the same diff, and each ADR's link to the plan it came from keeps working for everyone.
@@ -118,6 +118,8 @@ No hook decides whether a decision was made. The agent does, following the rule 
 - This includes decisions the user settles briefly ("ok", "do that", "option B" after options were laid out) and decisions the agent makes while implementing: adding or dropping a dependency, picking a library, pattern, data model, storage or protocol, changing module boundaries or a convention.
 - Routine steps, bug fixes and refactors without a design change are not recorded.
 - When implementing an approved plan, record its decisions first.
+- Record who decided: `--decided-by user` when the user chose or agreed to it (or approved the plan), `--decided-by agent` when the agent chose it on its own. Never run `sign-off` unless the user asks and names the ADRs.
+- When the user gives a reason an ADR marks `TODO: reason not stated`, replace that TODO with it and change nothing else.
 - Never record a decision twice: check `chronicle list`, and don't start a second `decision-logger` for the same decision.
 
 The rule's full text is in `packages/core/.apm/instructions/chronicle.instructions.md`. Where each agent reads it is listed in section 13. An agent that can't see the rule (Codex, Gemini CLI or OpenCode without the `AGENTS.md` setup) records nothing on its own.
@@ -198,16 +200,16 @@ The agent (usually the `decision-logger` subagent) follows the `chronicle-adr` s
 
 1. Split the input into distinct decisions. One ADR per decision. Task steps with no choice are left out.
 2. Run `chronicle list`. Same subject and same choice → skip it. Same subject with a different choice → the new ADR supersedes the old one, and the user is told.
-3. Status: Accepted if approved or being implemented, Proposed otherwise, or whatever status Chronicle's message gave. Decided by: `user` if you chose or agreed to it, or approved the plan it comes from; `agent` if the agent chose it on its own (the default).
+3. Status: Accepted if approved or being implemented, Proposed otherwise, or whatever status Chronicle's message gave. Decided by: `user` if you chose or agreed to it, or approved the plan it comes from; `agent` if the agent chose it on its own. When unsure, the agent uses `agent`, which is also the script's default, so a decision is never marked as signed off by mistake.
 4. `chronicle new --title "<noun phrase>" --status <S> --decided-by <user|agent> [--supersedes N] [--plan <archive>]`:
    - takes the next 4-digit number (highest existing number + 1, gaps are kept);
    - turns the title into a slug and **refuses** if an ADR with that slug already exists;
    - fills in number, title, date, status, an id (extended template), who decided and the sign-off: `--decided-by user` writes your git `user.name` (or `user`) and signs it off with today's date; `agent` writes `Signed off: no`;
    - prints the path;
    - records the time in `.chronicle/state/last-adr`, which audit mode reads.
-5. The agent fills in Context, Decision, Consequences and, where the template has them, Alternatives / Rationale, using only what is in the conversation. If the reason is missing, it asks you one question instead of making one up.
+5. The agent fills in Context, Decision, Consequences and, where the template has them, Alternatives / Rationale, using only what is in the conversation. If a reason is missing, it doesn't make one up: it marks the gap `TODO: reason not stated` and asks you one question. When you answer, the agent replaces exactly that TODO with your reason and changes nothing else. The git guard warns when an ADR with an open TODO is committed.
 6. When superseding, `chronicle supersede N --by M` changes the old ADR's Status line.
-7. When you have reviewed a decision the agent made, `chronicle sign-off N` sets its sign-off to your git `user.name` and the date. The agent runs it only when you ask and name the ADRs. Superseding and signing off are the only changes ever made to an existing ADR.
+7. When you have reviewed a decision the agent made, `chronicle sign-off N` sets its sign-off to your git `user.name` and the date. The agent runs it only when you ask and name the ADRs. Filling in a missing reason, superseding and signing off are the only changes ever made to an existing ADR. A changed decision always gets a new ADR that supersedes the old one.
 8. `chronicle index` regenerates `<decisionsDir>/README.md`, with a Signed off column.
 
 Chronicle also notices ADRs that an agent writes without the script. Any edit to `<decisionsDir>/NNNN-*.md` counts as an ADR written.

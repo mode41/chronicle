@@ -25,7 +25,7 @@ The script lives in this skill's folder: `scripts/chronicle` (for example `.clau
    - **Consequences**: what becomes easier and what becomes harder.
    - **Alternatives / Why / Rationale** (where the template has them): name each rejected alternative and the reason it lost. If none was discussed, write "None discussed."
    - **Missing reasons:** write `TODO: reason not stated` only for a reason that is really missing (the decision's own, or why a named alternative lost), once, where it belongs. Don't add sections or lines the template lacks just to mark them TODO.
-6. **If superseding**, run `chronicle supersede N --by M`. Besides `sign-off`, this is the only allowed change to an existing ADR.
+6. **If superseding**, run `chronicle supersede N --by M`.
 7. Run `chronicle index` to refresh the decisions README, then report the new path(s) in one line each.
 
 ## Quality bar
@@ -34,8 +34,11 @@ The script lives in this skill's folder: `scripts/chronicle` (for example `.clau
 - Active voice, concrete, short. No marketing.
 - Never invent context, numbers or alternatives that are not in your input. If something essential is missing (usually the reason), ask the user one focused question instead of guessing.
 - Never combine several decisions into one ADR.
-- Never edit an existing ADR's content; supersede it instead.
-- Never sign off a decision on your own. Run `chronicle sign-off N [N...]` only when the user asks for it in this turn and names the ADRs; it records their git `user.name`. Besides `supersede`, it is the only allowed change to an existing ADR.
+- Never sign off a decision on your own. Run `chronicle sign-off N [N...]` only when the user asks for it in this turn and names the ADRs; it records their git `user.name`.
+- An existing ADR changes in only three ways:
+  - **Filling in a missing reason:** when the user gives a reason that an ADR marks `TODO: reason not stated`, replace exactly that TODO with it, in the user's terms. Change nothing else in the ADR.
+  - **Superseding** (`chronicle supersede`), when the decision itself changes. Never edit the decision, its context or its consequences; write a new ADR that supersedes it.
+  - **Signing off** (`chronicle sign-off`), when the user asks.
 
 ## First run
 

@@ -151,7 +151,7 @@ Uninstalling removes Chronicle's hooks, scripts, skills, agent and rule and leav
 ## Documentation
 
 - [Getting started](docs/getting-started.md)
-- [How it works](docs/how-it-works.md): capture flows, the rule, audit mode
+- [How it works](docs/how-it-works.md): capture flows, the rule, who decided and sign-off, audit mode
 - [Agent support](docs/harnesses.md): full matrix, preview agents, per-agent notes
 - [Behavior reference](docs/behavior.md): every event, message, file and log entry
 - [Customization](docs/customization.md)

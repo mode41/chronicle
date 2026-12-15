@@ -13,7 +13,8 @@
 
    Approve the plan, or just say "go ahead". The agent writes an ADR such as `docs/decisions/0001-configuration-via-environment-variables.md`, and where the agent has a plan event (Claude Code, Gemini CLI, Copilot CLI) Chronicle also archives the plan to `docs/decisions/_plans/`.
 5. **Mid-session**: settle something in chat ("let's go with SQLite instead of Redis for the cache"). The agent records it in the same turn, because Chronicle's rule tells it to.
-6. **Commit** the ADRs with the code they explain. Run `/chronicle-review` at the end of longer sessions.
+6. **Review what the agent decided.** Each ADR says who decided: your git `user.name` for decisions you made or approved (these count as signed off), `agent` with `Signed off: no` for choices the agent made on its own, such as a library it picked while implementing. Read those, and when you agree, ask the agent to "sign off ADR 3" ([details](how-it-works.md#who-decided-and-who-signed-off)).
+7. **Commit** the ADRs with the code they explain. Run `/chronicle-review` at the end of longer sessions.
 
 ## What to expect in your agent
 

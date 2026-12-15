@@ -2,7 +2,7 @@
 
 Everything is configured in `.chronicle.json` in the project root (next to `.git/`, not inside `.chronicle/`). The file is optional and so is every key: whatever you leave out keeps its default. To see the configuration that is actually in effect, run `chronicle config` ([where the script is](#the-chronicle-script)).
 
-You don't have to write the file by hand: `/chronicle-status` offers to create it, or run `chronicle init [--template T] [--dir D]`. `init` writes only the settings you give it; everything else keeps following Chronicle's defaults.
+You don't have to write the file by hand: `/chronicle-status` offers to create it, or run the [`chronicle` script](#the-chronicle-script)'s `init [--template T] [--dir D]`, e.g. `bash .claude/skills/chronicle-adr/scripts/chronicle init --template adr-extended`. `init` writes only the settings you give it; everything else keeps following Chronicle's defaults.
 
 The most effective setting isn't in this file: it's the rule the agent follows. If you want it stricter or looser for your project ("record every new dependency", "don't record test tooling"), add a line to your own `AGENTS.md`, `CLAUDE.md` or rules next to Chronicle's.
 
@@ -52,7 +52,7 @@ The keys are `claude`, `copilot`, `cursor` and `opencode`. How the setting reach
 | Agent | How |
 |---|---|
 | Claude Code, Copilot, Cursor | At session start, Chronicle's hook tells the agent to pass the model when it invokes `decision-logger`. Takes effect in the next session. |
-| OpenCode | OpenCode reads a subagent's model from its own config. Run `chronicle agent-config` (or `/chronicle-status`, which offers it): it writes the model to `agent.decision-logger.model` in `opencode.json`. Restart OpenCode afterwards. |
+| OpenCode | OpenCode reads a subagent's model from its own config. Run `/chronicle-status`, which offers it, or the [`chronicle` script](#the-chronicle-script)'s `agent-config` (`bash .agents/skills/chronicle-adr/scripts/chronicle agent-config`): it writes the model to `agent.decision-logger.model` in `opencode.json`. Restart OpenCode afterwards. |
 | Codex | Codex can't set a model for one subagent. `default_subagent_model` in Codex's `config.toml` sets it for all subagents, if that suits you. |
 | Gemini CLI | No subagent is installed; the skill runs in the main agent, so there's nothing to set. |
 
@@ -88,6 +88,7 @@ Agents call it for you; you need it for the git guard and for checks. It is inst
 | `supersede N --by M` | Sets ADR N's status to "Superseded by ADR-M". |
 | `sign-off N [N...] [--by NAME]` | Records that a person reviewed ADR N: sets its sign-off to `NAME, <date>`. NAME defaults to git `user.name`. Leaves an ADR that is already signed off unchanged. |
 | `index` | Regenerates `<decisionsDir>/README.md`. |
+| `next-number` | Prints the number the next ADR will get. |
 | `plans` | Plans proposed but not implemented: id, date, title, plan file. |
 | `plans done ID` | Marks a plan as recorded: archives it to `_plans/` (unless `archivePlans` is `false`), prints the archive path for `new --plan`, and ends its reminders. `/log-decision` does this for you. |
 | `agent-config` | Writes `logger.model` into the agent's own config where the agent needs it there (OpenCode: `opencode.json`). Leaves the file alone if `logger.model` is unset for OpenCode or Chronicle isn't installed for OpenCode. |
@@ -109,4 +110,5 @@ The guard is a safety net that works without any agent. It checks a commit's fil
 - No plan capture: `"capture": {"planAccept": false}`. The rule and manual capture keep working.
 - Plans as ADRs, but no archived copies: `"archivePlans": false`.
 - No audit: `"judge": {"mode": "off"}` (the default).
+- No git guard: don't install it, or remove `.git/hooks/pre-commit` (or the guard line in your own hook).
 - Only some agents: name them in `--target`, for example `apm install mode41/chronicle --target claude` or `--target claude,codex`.

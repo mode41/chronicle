@@ -4,7 +4,7 @@ This is the overview. The [behavior reference](behavior.md) covers every event, 
 
 Chronicle has three parts:
 
-- **`chronicle`** (in the `chronicle-adr` skill): a bash script that owns numbering, file names, templates, status changes, the index and the git guard. The model only writes prose.
+- **`chronicle`** (in the `chronicle-adr` skill): a bash script that owns numbering, file names, templates, status changes, sign-offs, the index and the git guard. The model only writes prose.
 - **`chronicle-hook`**: one hook engine shared by all agents. Each agent's hook package calls it with `--harness <name>`, and it translates that agent's hook payloads and outputs.
 - **Skills, agent, rule**: `chronicle-adr` (procedure and quality bar), `log-decision`, `chronicle-review`, `chronicle-status`, the `decision-logger` subagent, and a short instruction.
 
@@ -15,7 +15,7 @@ Chronicle has three parts:
    - the plan is approved (`PostToolUse(ExitPlanMode)`), or
    - the first file edit inside the project while a plan is pending, i.e. you started implementing some other way (Esc → question → "go ahead"), or
    - `/log-decision`. This one is done by the agent, not a hook: it runs `chronicle plans done <id>`, which archives the plan and ends its reminders, then records the plan's decisions.
-3. **On promotion** Chronicle re-reads the plan file, so later revisions count, and archives it to `<decisionsDir>/_plans/` (unless `archivePlans` is `false`). It then tells the agent to record **one ADR per decision** in the plan, Status Accepted, linked to the archive. This is extra context; it doesn't interrupt the turn.
+3. **On promotion** Chronicle re-reads the plan file, so later revisions count, and archives it to `<decisionsDir>/_plans/` (unless `archivePlans` is `false`). It then tells the agent to record **one ADR per decision** in the plan, Status Accepted, decided by you, linked to the archive. This is extra context; it doesn't interrupt the turn.
    With `capture.planAccept: false` there is no pending plan, so nothing is promoted.
 4. A plan that is never implemented produces no ADR. The next session reminds you of it once, by name; `chronicle plans` lists it until it is recorded.
 
@@ -24,6 +24,17 @@ Chronicle has three parts:
 The agent records them itself. The rule Chronicle installs tells it to record each settled design decision in the same turn, with the `decision-logger` subagent or the `chronicle-adr` skill. That covers a choice you state ("let's go with SQLite"), a short acceptance of the agent's proposal ("ok, do that") and choices the agent makes while implementing (a new dependency, a library, a data model). No hook is involved, so this works the same in every agent that sees the rule, including OpenCode.
 
 Why not a hook? A hook at the end of the turn runs after the agent has already acted, so it can only add a redundant turn. A keyword filter can't tell "ok, do that" from "use a map instead of a loop". The agent knows when a decision is settled, so it records it, and the hooks only handle plans.
+
+## Who decided, and who signed off
+
+Status says where a decision is in its life: Accepted means it's being implemented, even when the agent chose it on its own. So each ADR also records who made the choice:
+
+- **You** chose or agreed to it, or approved the plan it comes from: `Decided by: <your git user.name>`. It counts as signed off by you right away.
+- **The agent** chose it on its own, such as a library picked while implementing: `Decided by: agent · Signed off: no`.
+
+Review those and sign them off: ask the agent ("sign off ADR 3"), or run the script's `sign-off` command. The agent never signs off on its own. The index and `chronicle list` show what's still unsigned, and the git guard reminds you at commit time. A later agent or teammate can then tell an implemented agent choice from one a person has weighed.
+
+## What slips through
 
 What slips through is caught by:
 
@@ -37,4 +48,4 @@ Everything Chronicle does is logged to `.chronicle/log.jsonl`. `/chronicle-statu
 
 ## Bookkeeping
 
-`chronicle new --title … --status …` allocates the next 4-digit number, slugifies the title, refuses duplicates, fills the template and prints the path. `supersede N --by M` and `sign-off N` are the only edits ever made to an existing ADR. `index` regenerates `docs/decisions/README.md`. `guard` checks commits for decision-heavy changes without an ADR, and for new ADRs the agent decided that nobody has signed off.
+`chronicle new --title … --status … --decided-by …` allocates the next 4-digit number, slugifies the title, refuses duplicates, fills the template (including who decided and the sign-off) and prints the path. `supersede N --by M` and `sign-off N` are the script's only edits to an existing ADR; besides them, the agent only replaces a `TODO: reason not stated` with a reason you gave. `index` regenerates `docs/decisions/README.md`. `guard` checks commits for decision-heavy changes without an ADR, and for ADRs in the commit that are unsigned agent decisions or still have a `TODO: reason not stated`.
